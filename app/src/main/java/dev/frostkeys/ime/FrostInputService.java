@@ -44,13 +44,15 @@ public final class FrostInputService extends InputMethodService {
         {"~`|•√π÷×¶∆", "£¢€¥^°={}", "_©®™[]\\"}
     };
     private static final String[] DIAL_PAD = {"123", "456", "789"};
-    private static final int PREFIX_WINDOW = 48;
+    private static final int PREFIX_WINDOW = WordSuggestions.MAX_LENGTH + 1;
     private static final int MAX_CLIPS = 8;
     private static final int MAX_CLIP_LENGTH = 8192;
 
     private SharedPreferences settings;
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
-        if ("palette".equals(key) || "disable_motion".equals(key)) {
+        if (WordSuggestions.PERSONAL_WORDS.equals(key)) {
+            updatePersonalWords();
+        } else if ("palette".equals(key) || "disable_motion".equals(key)) {
             colors = new FrostColors(this);
             if (isInputViewShown()) {
                 updateGlass();
@@ -104,7 +106,7 @@ public final class FrostInputService extends InputMethodService {
             main.post(() -> {
                 if (destroyed) return;
                 dictionary = loaded;
-                scheduleSuggestions();
+                updatePersonalWords();
             });
         }, "FrostKeysDictionary").start();
         if (Build.VERSION.SDK_INT >= 31) {
@@ -499,6 +501,12 @@ public final class FrostInputService extends InputMethodService {
                 && variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 && variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
                 && variation != InputType.TYPE_TEXT_VARIATION_FILTER;
+    }
+
+    private void updatePersonalWords() {
+        if (dictionary == null) return;
+        dictionary.setPersonalWords(settings.getStringSet(WordSuggestions.PERSONAL_WORDS, Collections.emptySet()));
+        scheduleSuggestions();
     }
 
     private void scheduleSuggestions() {

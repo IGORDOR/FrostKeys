@@ -16,6 +16,26 @@ import java.util.Map;
 
 final class WordSuggestions {
     private static final Locale RUSSIAN = Locale.forLanguageTag("ru");
+    static final String PERSONAL_WORDS = "personal_words";
+    static final int MAX_LENGTH = 47;
+    private final Map<Character, List<Word>> personal = new HashMap<>();
+
+    static boolean validEntry(String word) {
+        return word.length() <= MAX_LENGTH && word.matches("[a-zA-Zа-яА-ЯёЁ]+('[a-zA-Zа-яА-ЯёЁ]+)*");
+    }
+
+    void setPersonalWords(java.util.Set<String> entries) {
+        personal.clear();
+        java.util.TreeSet<String> sorted = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        sorted.addAll(entries);
+        for (String entry : sorted) {
+            if (!validEntry(entry)) continue;
+            String lookup = entry.toLowerCase(Locale.ROOT).replace('ё', 'е');
+            personal.computeIfAbsent(lookup.charAt(0), key -> new ArrayList<>())
+                    .add(new Word(entry, lookup));
+        }
+    }
+
     private static final int LIMIT = 8;
     private static final int VISIBLE_SUGGESTIONS = 3;
 
@@ -59,7 +79,7 @@ final class WordSuggestions {
         String lower = prefix.toLowerCase(locale).replace('’', '\'');
         String query = useRussian ? lower.replace('ё', 'е') : lower;
         List<Word> words = (useRussian ? russian : english).get(query.charAt(0));
-        if (words == null) return Collections.emptyList();
+        if (words == null) words = Collections.emptyList();
 
         List<String> matches = new ArrayList<>(LIMIT);
         boolean keepYo = lower.indexOf('ё') >= 0;
@@ -84,6 +104,16 @@ final class WordSuggestions {
                     if (matches.size() == VISIBLE_SUGGESTIONS) break;
                 }
             }
+        }
+
+        int priority = 0;
+        for (Word entry : personal.getOrDefault(query.charAt(0), Collections.emptyList())) {
+            if (!entry.lookup.startsWith(query)) continue;
+            if (keepYo && !entry.text.regionMatches(true, 0, lower, 0, lower.length())) continue;
+            matches.removeIf(entry.text::equalsIgnoreCase);
+            matches.add(priority++, entry.text);
+            if (matches.size() > LIMIT) matches.remove(LIMIT);
+            if (priority == LIMIT) break;
         }
 
         boolean uppercase = capsLock || prefix.length() > 1 && prefix.equals(prefix.toUpperCase(locale));

@@ -46,8 +46,14 @@
     <string name="reset_sizes">Сбросить размеры</string>
     <string name="haptic_feedback">Тактильный отклик</string>
     <string name="vibrate_on_keypress">Вибрация клавиш</string>
-    <string name="typing_test">Проверка ввода</string>
-    <string name="type_something">Напечатайте что-нибудь</string>
+    <string name="dictionary">Словарь</string>
+    <string name="dictionary_help">Добавьте слово, чтобы видеть его первым в подсказках. Слова хранятся на устройстве.</string>
+    <string name="new_word">Новое слово</string>
+    <string name="add_word">Добавить слово</string>
+    <string name="invalid_word">Введите одно слово до 47 букв на русском или английском</string>
+    <string name="duplicate_word">Это слово уже есть в словаре</string>
+    <string name="empty_dictionary">В словаре пока нет слов</string>
+    <string name="delete_word">Удалить слово «%1$s»</string>
     <string name="active">Активна</string>
     <string name="ready_to_select">Готова к выбору</string>
     <string name="setup_required">Требуется подключение</string>
@@ -81,11 +87,17 @@
     <string name="number_row">Ряд с цифрами</string>
     <string name="navigate_back">Назад</string>
     <string-array name="section_summaries">
-        <item>Включение и выбор клавиатуры</item>
         <item>Цвета, ряд с цифрами и размеры клавиш</item>
         <item>Звук клавиш и вибрация</item>
+        <item>Личные слова для подсказок</item>
         <item>Анимации клавиатуры</item>
         <item>Версия и сведения о проекте</item>
-        <item>Попробуйте клавиатуру</item>
     </string-array>
+    <string name="step_counter">Шаг %1$d из 2</string>
+    <string name="enable_title">Включите Frost Keys</string>
+    <string name="enable_help">В настройках клавиатур Android включите Frost Keys, подтвердите выбор и вернитесь в приложение.</string>
+    <string name="select_help">Выберите Frost Keys в списке клавиатур. После этого настройки откроются автоматически.</string>
+    <string name="preview_keyboard">Проверить клавиатуру</string>
+    <string name="preview_hint">Напечатайте что-нибудь</string>
+    <string name="close_preview">Закрыть</string>
 </resources>

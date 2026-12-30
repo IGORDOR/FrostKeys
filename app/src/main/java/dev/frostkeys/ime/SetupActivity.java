@@ -1,6 +1,7 @@
 package dev.frostkeys.ime;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -13,27 +14,37 @@ import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.TreeSet;
+
 public class SetupActivity extends Activity {
     private FrostColors colors;
-    private static final int[] SECTIONS = {R.string.setup, R.string.appearance,
-            R.string.sound_settings, R.string.accessibility, R.string.about, R.string.typing_test};
+    private static final int[] SECTIONS = {R.string.appearance,
+            R.string.sound_settings, R.string.dictionary, R.string.accessibility, R.string.about};
 
     public static final class Section extends SetupActivity {}
     private InputMethodManager keyboardManager;
     private TextView status;
-    private TextView enableButton;
-    private TextView pickerButton;
+    private ImageButton previewButton;
+    private LinearLayout home;
+    private int displayedStep = -1;
+    private static final String SETUP_COMPLETE = "setup_complete";
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -48,8 +59,9 @@ public class SetupActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setId(android.R.id.list);
         scroll.setFillViewport(true);
-        page.setPadding(0, this instanceof Section ? 0 : dp(18), 0, dp(32));
+        page.setPadding(0, this instanceof Section ? 0 : dp(18), 0, dp(96));
         scroll.addView(page);
+        previewButton = createPreviewButton();
 
         if (this instanceof Section) {
             int index = getIntent().getIntExtra("section", -1);
@@ -59,7 +71,7 @@ public class SetupActivity extends Activity {
             }
             String title = getString(SECTIONS[index]);
             setTitle(title);
-            android.widget.ImageButton back = new android.widget.ImageButton(this);
+            ImageButton back = new ImageButton(this);
             back.setImageResource(R.drawable.ic_back);
             back.setColorFilter(colors.text);
             back.setContentDescription(getString(R.string.navigate_back));
@@ -74,21 +86,75 @@ public class SetupActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
             add(page, heading, 0);
             int section = SECTIONS[index];
-            if (section == R.string.setup) buildSetup(page);
-            else if (section == R.string.appearance) buildKeys(page);
+            if (section == R.string.appearance) buildKeys(page);
             else if (section == R.string.sound_settings) buildFeedback(page);
             else if (section == R.string.accessibility) buildAccess(page);
             else if (section == R.string.about) buildAbout(page);
-            else buildPractice(page);
+            else if (section == R.string.dictionary) buildDictionary(page);
         } else {
-            buildMenu(page);
+            home = page;
+            refreshStatus();
         }
         page.setFocusableInTouchMode(true);
         page.requestFocus();
-        root.addView(scroll, new LinearLayout.LayoutParams(width, 0, 1));
+        FrameLayout viewport = new FrameLayout(this);
+        viewport.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams floating = new FrameLayout.LayoutParams(
+                dp(56), dp(56), Gravity.BOTTOM | Gravity.END);
+        floating.bottomMargin = dp(20);
+        floating.setMarginEnd(dp(8));
+        viewport.addView(previewButton, floating);
+        root.addView(viewport, new LinearLayout.LayoutParams(width, 0, 1));
         setContentView(root);
         configureInsets(root);
         root.requestApplyInsets();
+    }
+
+    private ImageButton createPreviewButton() {
+        ImageButton button = new ImageButton(this);
+        button.setImageResource(R.drawable.ic_keyboard);
+        button.setColorFilter(colors.onPrimary);
+        button.setBackground(FrostColors.ripple(this, colors.primary, colors.onPrimary, 18));
+        button.setElevation(dp(6));
+        button.setContentDescription(getString(R.string.preview_keyboard));
+        button.setTooltipText(button.getContentDescription());
+        button.setOnClickListener(v -> showKeyboardPreview());
+        return button;
+    }
+
+    private void showKeyboardPreview() {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setTitle(R.string.preview_keyboard);
+        LinearLayout panel = column();
+        panel.setPadding(dp(16), dp(12), dp(16), dp(12));
+        EditText input = new EditText(this);
+        input.setHint(R.string.preview_hint);
+        input.setTextColor(colors.text);
+        input.setHintTextColor(colors.muted);
+        input.setTextSize(17);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        input.setSaveEnabled(false);
+        input.setMaxLines(3);
+        input.setMinHeight(dp(52));
+        add(panel, input, 0);
+        if (!isSelected(new ComponentName(this, FrostInputService.class))) {
+            add(panel, button(getString(R.string.switch_keyboard), false,
+                    v -> keyboardManager.showInputMethodPicker()), 8);
+        }
+        add(panel, button(getString(R.string.close_preview), true, v -> dialog.dismiss()), 8);
+        dialog.setContentView(panel);
+        dialog.setCanceledOnTouchOutside(true);
+        Window window = dialog.getWindow();
+        window.setGravity(Gravity.BOTTOM);
+        window.setBackgroundDrawable(FrostColors.shape(this, colors.surface, 24));
+        window.setLayout(Math.min(dp(540), getResources().getDisplayMetrics().widthPixels - dp(24)), -2);
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        input.requestFocus();
+        dialog.show();
     }
 
     private void buildMenu(LinearLayout page) {
@@ -115,9 +181,9 @@ public class SetupActivity extends Activity {
         statusParams.topMargin = dp(15);
         hero.addView(status, statusParams);
 
-        int[] icons = {R.drawable.ic_keyboard, R.drawable.ic_palette, R.drawable.ic_speaker,
-                R.drawable.ic_access, R.drawable.ic_info, R.drawable.ic_edit};
-        int[] tints = {0xff96dcff, 0xffffc686, 0xffffafd6, 0xffa4ebca, 0xffcbbaff, 0xff99dbed};
+        int[] icons = {R.drawable.ic_palette, R.drawable.ic_speaker,
+                R.drawable.ic_book, R.drawable.ic_access, R.drawable.ic_info};
+        int[] tints = {0xffffc686, 0xffffafd6, 0xff99dbed, 0xffa4ebca, 0xffcbbaff};
         String[] summaries = getResources().getStringArray(R.array.section_summaries);
         for (int i = 0; i < SECTIONS.length; i++) {
             int index = i;
@@ -127,10 +193,8 @@ public class SetupActivity extends Activity {
             item.setMinimumHeight(dp(74));
             item.setPaddingRelative(dp(14), dp(12), dp(12), dp(12));
             float top = dp(first ? 24 : 5);
-            float bottom = dp(first ? 5 : 24);
-            GradientDrawable face = FrostColors.shape(this, colors.raised, 0);
-            face.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
-            face.setStroke(dp(1), FrostColors.withAlpha(colors.text, colors.dark ? 57 : 64));
+            float bottom = dp(first && i != SECTIONS.length - 1 ? 5 : 24);
+            GradientDrawable face = outlinedSurface(top, bottom);
             item.setBackground(FrostColors.animations(this)
                     ? new android.graphics.drawable.RippleDrawable(
                             ColorStateList.valueOf(FrostColors.withAlpha(colors.text, 36)), face, null)
@@ -159,19 +223,64 @@ public class SetupActivity extends Activity {
         }
     }
 
-    private void buildSetup(LinearLayout setup) {
-        enableButton = button(getResources().getString(R.string.enable_in_android), false, view ->
-                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        pickerButton = button(getResources().getString(R.string.select_frost_keys), true, view -> keyboardManager.showInputMethodPicker());
-        add(setup, enableButton, 11);
-        add(setup, pickerButton, 8);
+    private GradientDrawable outlinedSurface(float top, float bottom) {
+        GradientDrawable face = FrostColors.shape(this, colors.raised, 0);
+        face.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
+        face.setStroke(dp(1), FrostColors.withAlpha(colors.text, colors.dark ? 57 : 64));
+        return face;
     }
 
-    private void buildKeys(LinearLayout keys) {
-        add(keys, preferenceSwitch(getString(R.string.number_row), "keys_number_row", false), 12);
-        add(keys, text(getString(R.string.color_theme), 16, colors.text, true), 12);
-        addPalettes(keys);
-        add(keys, text(getString(R.string.key_size), 16, colors.text, true), 18);
+    private LinearLayout settingsGroup(LinearLayout page) {
+        LinearLayout group = column();
+        group.setBackground(outlinedSurface(dp(24), dp(24)));
+        group.setPadding(dp(14), dp(12), dp(14), dp(12));
+        add(page, group, 14);
+        return group;
+    }
+
+    private void showSetup(int step) {
+        boolean first = step == 1;
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_frost);
+        home.addView(logo, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        add(home, text(getString(R.string.step_counter, step), 15, colors.primary, true), 24);
+        LinearLayout progress = new LinearLayout(this);
+        for (int i = 1; i <= 2; i++) {
+            View bar = new View(this);
+            bar.setBackground(FrostColors.shape(this, i <= step ? colors.primary : colors.raised, 4));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(6), 1);
+            if (i == 2) params.setMarginStart(dp(6));
+            progress.addView(bar, params);
+        }
+        add(home, progress, 10);
+        TextView heading = text(getString(first ? R.string.enable_title : R.string.select_frost_keys),
+                28, colors.text, true);
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        heading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(home, heading, 24);
+        add(home, text(getString(first ? R.string.enable_help : R.string.select_help),
+                16, colors.muted, false), 12);
+        add(home, button(getString(first ? R.string.enable_in_android : R.string.select_frost_keys),
+                true, v -> {
+                    if (first) startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+                    else keyboardManager.showInputMethodPicker();
+                }), 28);
+    }
+
+    static int setupStep(boolean completed, boolean enabled, boolean selected) {
+        if (completed || selected) return 0;
+        return enabled ? 2 : 1;
+    }
+
+    private void buildKeys(LinearLayout page) {
+        add(settingsGroup(page), preferenceSwitch(getString(R.string.number_row), "keys_number_row", false), 0);
+
+        LinearLayout palette = settingsGroup(page);
+        add(palette, text(getString(R.string.color_theme), 16, colors.text, true), 0);
+        addPalettes(palette);
+
+        LinearLayout keys = settingsGroup(page);
+        add(keys, text(getString(R.string.key_size), 16, colors.text, true), 0);
         Runnable width = addSlider(keys, getResources().getString(R.string.key_width), "keys_width", 0, 8, 4, "/8");
         Runnable height = addSlider(keys, getResources().getString(R.string.row_height), "keys_height", 85, 125, 100, "%");
         Runnable gap = addSlider(keys, getResources().getString(R.string.row_spacing), "keys_gap", 0, 10, 6, " dp");
@@ -184,19 +293,22 @@ public class SetupActivity extends Activity {
         }), 8);
     }
 
-    private void buildFeedback(LinearLayout feedback) {
+    private void buildFeedback(LinearLayout page) {
+        LinearLayout feedback = settingsGroup(page);
         add(feedback, preferenceSwitch(getString(R.string.key_sound), "key_sound", false), 2);
         add(feedback, preferenceSwitch(getResources().getString(R.string.vibrate_on_keypress), "key_vibration", false), 2);
     }
 
-    private void buildAccess(LinearLayout access) {
+    private void buildAccess(LinearLayout page) {
+        LinearLayout access = settingsGroup(page);
         add(access, preferenceSwitch(getString(R.string.disable_motion), "disable_motion", false), 2);
     }
 
-    private void buildAbout(LinearLayout about) {
+    private void buildAbout(LinearLayout page) {
+        LinearLayout about = settingsGroup(page);
         try {
             String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            add(about, text("Frost Keys " + version, 17, colors.text, true), 12);
+            add(about, text("Frost Keys " + version, 17, colors.text, true), 0);
         } catch (android.content.pm.PackageManager.NameNotFoundException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -210,24 +322,67 @@ public class SetupActivity extends Activity {
         }), 12);
     }
 
-    private void buildPractice(LinearLayout practice) {
+    private void buildDictionary(LinearLayout page) {
+        LinearLayout form = settingsGroup(page);
+        add(form, text(getString(R.string.dictionary_help), 15, colors.muted, false), 0);
         EditText field = new EditText(this);
+        field.setId(android.R.id.edit);
         field.setTextColor(colors.text);
         field.setHintTextColor(colors.muted);
-        field.setHint(getResources().getString(R.string.type_something));
+        field.setHint(R.string.new_word);
         field.setTextSize(16);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        field.setSaveEnabled(false);
-        field.setMinHeight(dp(57));
-        field.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        field.setPadding(dp(14), dp(10), dp(14), dp(10));
-        GradientDrawable inputBackground = FrostColors.shape(this, colors.surface, 15);
-        inputBackground.setStroke(dp(1), colors.outline);
-        field.setBackground(inputBackground);
-        add(practice, field, 12);
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_ACTION_DONE);
+        field.setMinHeight(dp(56));
+        add(form, field, 8);
+
+        LinearLayout list = settingsGroup(page);
+        Set<String> words = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        words.addAll(getSharedPreferences("settings", MODE_PRIVATE)
+                .getStringSet(WordSuggestions.PERSONAL_WORDS, Collections.emptySet()));
+        showWords(list, words);
+        TextView save = button(getString(R.string.add_word), true, v -> {
+            String word = field.getText().toString().trim().replace('’', '\'');
+            if (!WordSuggestions.validEntry(word)) {
+                field.setError(getString(R.string.invalid_word));
+            } else if (!words.add(word)) {
+                field.setError(getString(R.string.duplicate_word));
+            } else {
+                field.setText("");
+                saveWords(list, words);
+            }
+        });
+        add(form, save, 8);
+        field.setOnEditorActionListener((v, action, event) ->
+                action == EditorInfo.IME_ACTION_DONE && save.performClick());
+    }
+
+    private void saveWords(LinearLayout list, Set<String> words) {
+        getSharedPreferences("settings", MODE_PRIVATE).edit()
+                .putStringSet(WordSuggestions.PERSONAL_WORDS, new TreeSet<>(words)).apply();
+        showWords(list, words);
+    }
+
+    private void showWords(LinearLayout list, Set<String> words) {
+        list.removeAllViews();
+        if (words.isEmpty()) {
+            add(list, text(getString(R.string.empty_dictionary), 16, colors.muted, false), 0);
+        }
+        for (String word : words) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(text(word, 16, colors.text, false), new LinearLayout.LayoutParams(0, -2, 1));
+            TextView remove = button(getString(R.string.delete), false, v -> {
+                words.remove(word);
+                saveWords(list, words);
+            });
+            remove.setPadding(dp(16), 0, dp(16), 0);
+            remove.setContentDescription(getString(R.string.delete_word, word));
+            row.addView(remove, new LinearLayout.LayoutParams(-2, -2));
+            add(list, row, list.getChildCount() == 0 ? 0 : 8);
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -273,7 +428,7 @@ public class SetupActivity extends Activity {
     }
 
     private void refreshStatus() {
-        if (status == null && enableButton == null) return;
+        if (home == null) return;
         ComponentName service = new ComponentName(this, FrostInputService.class);
         boolean selected = isSelected(service);
         boolean enabled = false;
@@ -284,12 +439,26 @@ public class SetupActivity extends Activity {
             }
         }
         enabled |= selected;
-        if (status != null) status.setText(selected ? getResources().getString(R.string.active) : enabled ? getResources().getString(R.string.ready_to_select) : getResources().getString(R.string.setup_required));
-        if (enableButton == null) return;
-        enableButton.setVisibility(enabled ? View.GONE : View.VISIBLE);
-        pickerButton.setEnabled(enabled);
-        pickerButton.setAlpha(enabled ? 1f : 0.53f);
-        pickerButton.setText(selected ? getResources().getString(R.string.switch_keyboard) : getResources().getString(R.string.select_frost_keys));
+        var prefs = getSharedPreferences("settings", MODE_PRIVATE);
+        boolean completed = prefs.getBoolean(SETUP_COMPLETE, false);
+        if (selected && !completed) prefs.edit().putBoolean(SETUP_COMPLETE, true).apply();
+        int step = setupStep(completed, enabled, selected);
+        if (step != displayedStep) {
+            displayedStep = step;
+            previewButton.setVisibility(step == 0 ? View.VISIBLE : View.GONE);
+            home.removeAllViews();
+            if (step == 0) buildMenu(home);
+            else showSetup(step);
+        }
+        if (step != 0) return;
+        status.setText(selected ? R.string.active : enabled ? R.string.ready_to_select : R.string.setup_required);
+        boolean canSelect = enabled;
+        status.setOnClickListener(v -> {
+            if (canSelect) keyboardManager.showInputMethodPicker();
+            else startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+        });
+        status.setClickable(!selected);
+        status.setFocusable(!selected);
     }
 
     private boolean isSelected(ComponentName service) {

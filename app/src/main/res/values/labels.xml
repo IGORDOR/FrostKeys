@@ -46,8 +46,14 @@
     <string name="reset_sizes">Reset sizes</string>
     <string name="haptic_feedback">Haptic feedback</string>
     <string name="vibrate_on_keypress">Vibrate on keypress</string>
-    <string name="typing_test">Typing test</string>
-    <string name="type_something">Type something</string>
+    <string name="dictionary">Dictionary</string>
+    <string name="dictionary_help">Add words to show them first in suggestions. Words are stored on this device.</string>
+    <string name="new_word">New word</string>
+    <string name="add_word">Add word</string>
+    <string name="invalid_word">Enter one Russian or English word of up to 47 letters</string>
+    <string name="duplicate_word">This word is already in your dictionary</string>
+    <string name="empty_dictionary">Your dictionary is empty</string>
+    <string name="delete_word">Delete “%1$s”</string>
     <string name="active">Active</string>
     <string name="ready_to_select">Ready to select</string>
     <string name="setup_required">Setup required</string>
@@ -81,11 +87,17 @@
     <string name="number_row">Number row</string>
     <string name="navigate_back">Back</string>
     <string-array name="section_summaries">
-        <item>Enable or switch keyboards</item>
         <item>Colors, number row and key size</item>
         <item>Key sounds and haptics</item>
+        <item>Personal words for suggestions</item>
         <item>Keyboard animations</item>
         <item>Version and project details</item>
-        <item>Try the keyboard</item>
     </string-array>
+    <string name="step_counter">Step %1$d of 2</string>
+    <string name="enable_title">Enable Frost Keys</string>
+    <string name="enable_help">Turn on Frost Keys in Android keyboard settings, confirm the system prompt, then return to this app.</string>
+    <string name="select_help">Choose Frost Keys in the keyboard picker. Settings will open automatically.</string>
+    <string name="preview_keyboard">Try the keyboard</string>
+    <string name="preview_hint">Type something</string>
+    <string name="close_preview">Close</string>
 </resources>
