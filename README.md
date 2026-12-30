@@ -8,6 +8,8 @@ Frost Keys is a Russian and English keyboard for Android 8.0 and later. It offer
 2. On the first launch, tap **Enable in Android** and turn on Frost Keys in the system keyboard list.
 3. Return to the app, tap **Select Frost Keys**, and choose Frost Keys. The main menu opens automatically.
 
+Open **Appearance → Toolbar** to hide or reorder toolbar buttons. Tap **Reset toolbar** to restore the original layout.
+
 Tap the floating keyboard button on the main screen or in any settings section to try typing. Closing the preview discards the text.
 
 The interface follows your device language. Russian devices use Russian labels. Other devices use English. You can switch typing languages independently.

@@ -100,4 +100,10 @@
     <string name="preview_keyboard">Try the keyboard</string>
     <string name="preview_hint">Type something</string>
     <string name="close_preview">Close</string>
+    <string name="toolbar_title">Toolbar</string>
+    <string name="toolbar_summary">Button visibility and order</string>
+    <string name="toolbar_help">Choose which buttons to show. Use the arrows to reorder them. The first button appears on the left.</string>
+    <string name="toolbar_up">Move %1$s up</string>
+    <string name="toolbar_down">Move %1$s down</string>
+    <string name="toolbar_reset">Reset toolbar</string>
 </resources>

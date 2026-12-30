@@ -100,4 +100,10 @@
     <string name="preview_keyboard">Проверить клавиатуру</string>
     <string name="preview_hint">Напечатайте что-нибудь</string>
     <string name="close_preview">Закрыть</string>
+    <string name="toolbar_title">Верхняя панель</string>
+    <string name="toolbar_summary">Видимость и порядок кнопок</string>
+    <string name="toolbar_help">Включите нужные кнопки. Стрелками меняйте их порядок. Первая кнопка в списке будет слева на панели.</string>
+    <string name="toolbar_up">Выше в списке — %1$s</string>
+    <string name="toolbar_down">Ниже в списке — %1$s</string>
+    <string name="toolbar_reset">Сбросить настройки панели</string>
 </resources>

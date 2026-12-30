@@ -65,11 +65,13 @@ public class SetupActivity extends Activity {
 
         if (this instanceof Section) {
             int index = getIntent().getIntExtra("section", -1);
-            if (index < 0 || index >= SECTIONS.length) {
+            boolean toolbar = getIntent().getBooleanExtra("toolbar", false);
+            if (!toolbar && (index < 0 || index >= SECTIONS.length)) {
                 finish();
                 return;
             }
-            String title = getString(SECTIONS[index]);
+            int section = toolbar ? R.string.toolbar_title : SECTIONS[index];
+            String title = getString(section);
             setTitle(title);
             ImageButton back = new ImageButton(this);
             back.setImageResource(R.drawable.ic_back);
@@ -85,8 +87,8 @@ public class SetupActivity extends Activity {
             TextView heading = text(title, 28, colors.text, true);
             if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
             add(page, heading, 0);
-            int section = SECTIONS[index];
-            if (section == R.string.appearance) buildKeys(page);
+            if (toolbar) buildToolbarEditor(page);
+            else if (section == R.string.appearance) buildKeys(page);
             else if (section == R.string.sound_settings) buildFeedback(page);
             else if (section == R.string.accessibility) buildAccess(page);
             else if (section == R.string.about) buildAbout(page);
@@ -272,7 +274,70 @@ public class SetupActivity extends Activity {
         return enabled ? 2 : 1;
     }
 
+    private void buildToolbarEditor(LinearLayout page) {
+        add(page, text(getString(R.string.toolbar_help), 15, colors.muted, false), 12);
+        LinearLayout group = settingsGroup(page);
+        populateToolbar(group);
+        add(page, button(getString(R.string.toolbar_reset), false, v -> {
+            var edit = getSharedPreferences("settings", MODE_PRIVATE).edit().remove(ToolbarItem.ORDER);
+            for (ToolbarItem item : ToolbarItem.values()) edit.remove(item.preference);
+            edit.apply();
+            populateToolbar(group);
+        }), 14);
+    }
+
+    private void populateToolbar(LinearLayout group) {
+        group.removeAllViews();
+        var prefs = getSharedPreferences("settings", MODE_PRIVATE);
+        var order = ToolbarItem.order(prefs.getString(ToolbarItem.ORDER, ""));
+        for (int i = 0; i < order.size(); i++) {
+            int index = i;
+            ToolbarItem item = order.get(i);
+            String label = getString(item.label);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(preferenceSwitch(label, item.preference, true),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            for (int delta : new int[]{-1, 1}) {
+                int target = index + delta;
+                ImageButton arrow = new ImageButton(this);
+                arrow.setImageResource(R.drawable.ic_forward);
+                arrow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                arrow.setRotation(delta * 90f);
+                arrow.setColorFilter(colors.primary);
+                arrow.setBackground(FrostColors.ripple(this, Color.TRANSPARENT, colors.primary, 24));
+                arrow.setContentDescription(getString(delta < 0
+                        ? R.string.toolbar_up : R.string.toolbar_down, label));
+                arrow.setEnabled(target >= 0 && target < order.size());
+                arrow.setAlpha(arrow.isEnabled() ? 1f : 0.25f);
+                arrow.setOnClickListener(v -> {
+                    prefs.edit().putString(ToolbarItem.ORDER, ToolbarItem.move(order, index, target)).apply();
+                    populateToolbar(group);
+                });
+                row.addView(arrow, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            }
+            add(group, row, i == 0 ? 0 : 6);
+        }
+    }
+
     private void buildKeys(LinearLayout page) {
+        LinearLayout entry = settingsGroup(page);
+        entry.setOrientation(LinearLayout.HORIZONTAL);
+        entry.setGravity(Gravity.CENTER_VERTICAL);
+        entry.setMinimumHeight(dp(68));
+        entry.setFocusable(true);
+        entry.setOnClickListener(v -> startActivity(new Intent(this, Section.class)
+                .putExtra("toolbar", true)));
+        LinearLayout labels = column();
+        labels.setPaddingRelative(dp(8), 0, dp(8), 0);
+        add(labels, text(getString(R.string.toolbar_title), 16, colors.text, true), 0);
+        add(labels, text(getString(R.string.toolbar_summary), 13, colors.muted, false), 3);
+        entry.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView arrow = new ImageView(this);
+        arrow.setImageResource(R.drawable.ic_forward);
+        arrow.setColorFilter(colors.text);
+        entry.addView(arrow, new LinearLayout.LayoutParams(dp(24), dp(24)));
+
         add(settingsGroup(page), preferenceSwitch(getString(R.string.number_row), "keys_number_row", false), 0);
 
         LinearLayout palette = settingsGroup(page);

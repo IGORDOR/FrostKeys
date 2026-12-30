@@ -218,34 +218,36 @@ final class KeyboardView extends LinearLayout {
             return;
         }
         toolbar = row(this, compact ? 35 : 42, 0);
-        icon(toolbar, Icon.SETTINGS, getResources().getString(R.string.keyboard_settings), 0, true, false, this::openSettings);
-        if (ime.canUseClipboard()) {
-            icon(toolbar, Icon.CLIPBOARD,
-                    clipboardOpen ? getResources().getString(R.string.back_to_keys) : getResources().getString(R.string.clipboard),
-                    0, true, clipboardOpen, ime::toggleClipboard);
+        boolean clipboardAllowed = ime.canUseClipboard();
+        boolean textAllowed = ime.canUseTextTools();
+        for (ToolbarItem item : ToolbarItem.order(prefs.getString(ToolbarItem.ORDER, ""))) {
+            if (!item.available(clipboardAllowed, textAllowed, emojiOpen || clipboardOpen)) continue;
+            boolean active = (item == ToolbarItem.SMILE && emojiOpen)
+                    || (item == ToolbarItem.CLIPBOARD && clipboardOpen);
+            // Keep the way back to letters available while a panel is open.
+            if (!active && !prefs.getBoolean(item.preference, true)) continue;
+            Runnable action = switch (item) {
+                case SETTINGS -> this::openSettings;
+                case CLIPBOARD -> ime::toggleClipboard;
+                case MIC -> ime::startVoiceInput;
+                case SMILE -> ime::toggleEmoji;
+                case LEFT -> () -> ime.cursor(KeyEvent.KEYCODE_DPAD_LEFT);
+                case RIGHT -> () -> ime.cursor(KeyEvent.KEYCODE_DPAD_RIGHT);
+                case DOWN -> () -> ime.requestHideSelf(0);
+            };
+            icon(toolbar, Icon.valueOf(item.name()),
+                    getResources().getString(active ? R.string.back_to_keys : item.label),
+                    0, true, active, action);
         }
-        if (ime.canUseTextTools()) {
-            icon(toolbar, Icon.MIC, getResources().getString(R.string.voice_input),
-                    0, true, false, ime::startVoiceInput);
-            icon(toolbar, Icon.SMILE, getResources().getString(emojiOpen
-                    ? R.string.back_to_keys : R.string.emoji), 0, true, emojiOpen, ime::toggleEmoji);
-        }
+        if (toolbar.getChildCount() == 0) toolbar.setVisibility(GONE);
         if (emojiOpen) {
-            icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard),
-                    0, true, false, () -> ime.requestHideSelf(0));
             renderEmoji(extraHeight, russian);
             return;
         }
         if (clipboardOpen) {
             renderClipboard(4 * keyHeight + extraHeight);
-            icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
             return;
         }
-        icon(toolbar, Icon.LEFT, getResources().getString(R.string.move_cursor_left), 0, true, false,
-                () -> ime.cursor(KeyEvent.KEYCODE_DPAD_LEFT));
-        icon(toolbar, Icon.RIGHT, getResources().getString(R.string.move_cursor_right), 0, true, false,
-                () -> ime.cursor(KeyEvent.KEYCODE_DPAD_RIGHT));
-        icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
         if (showSuggestions && suggestionsScroll == null) addSuggestionStrip(compact ? 30 : 36);
 
         // Keep the IME height stable when symbol pages hide word suggestions.
