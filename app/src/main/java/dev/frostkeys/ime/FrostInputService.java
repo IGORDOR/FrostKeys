@@ -236,12 +236,16 @@ public final class FrostInputService extends InputMethodService {
     }
 
     private void drawKeys() {
+        drawKeys(false);
+    }
+
+    private void drawKeys(boolean animateLayout) {
         if (keyboard == null || colors == null) return;
         String[] rows = numberPad ? DIAL_PAD : symbols ? SYMBOLS[symbolPage]
                 : russian ? RUSSIAN : ENGLISH;
         boolean uppercase = !symbols && !numberPad && (shifted || capsLock);
         keyboard.render(colors, rows, russian, uppercase, capsLock, symbols, numberPad,
-                phonePad, symbolPage, actionIcon(), actionLabel());
+                phonePad, symbolPage, actionIcon(), actionLabel(), animateLayout);
         scheduleSuggestions();
     }
 
@@ -344,7 +348,11 @@ public final class FrostInputService extends InputMethodService {
     }
 
     boolean hasSuggestionStrip() {
-        if (editor == null || isPassword() || symbols || numberPad) return false;
+        return !symbols && reservesSuggestionSpace();
+    }
+
+    boolean reservesSuggestionSpace() {
+        if (editor == null || isPassword() || numberPad) return false;
         int type = editor.inputType;
         if ((type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT
                 || (type & (InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -559,7 +567,7 @@ public final class FrostInputService extends InputMethodService {
                 lastShift = now;
             }
         }
-        drawKeys();
+        drawKeys(symbols);
         if (previousCapsLock != capsLock) refreshSuggestionsImmediately();
     }
 
@@ -568,7 +576,7 @@ public final class FrostInputService extends InputMethodService {
         symbolPage = 0;
         symbolBeforeSpace = false;
         if (!capsLock) updateShiftFromEditor();
-        drawKeys();
+        drawKeys(true);
     }
 
     void switchLanguage() {

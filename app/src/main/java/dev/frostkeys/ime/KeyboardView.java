@@ -4,6 +4,7 @@ import android.animation.LayoutTransition;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.StateListAnimator;
+import android.animation.ValueAnimator;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -99,7 +100,7 @@ final class KeyboardView extends LinearLayout {
 
     void render(FrostColors palette, String[] rows, boolean russian, boolean uppercase,
             boolean caps, boolean symbols, boolean numeric, boolean phone, int page, Icon enter,
-            String enterLabel) {
+            String enterLabel, boolean animateLayout) {
         boolean clipboardOpen = ime.isClipboardOpen();
         boolean showSuggestions = !clipboardOpen && ime.hasSuggestionStrip();
         boolean vibration = ime.isKeyVibrationEnabled();
@@ -135,7 +136,7 @@ final class KeyboardView extends LinearLayout {
         View gap = new View(getContext());
         toolbar.addView(gap, new LayoutParams(0, 1, 1));
         if (clipboardOpen) {
-            renderClipboard(4 * keyHeight + (ime.hasSuggestionStrip() ? (compact ? 30 : 36) : 0));
+            renderClipboard(4 * keyHeight + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0));
             icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
             return;
         }
@@ -146,8 +147,22 @@ final class KeyboardView extends LinearLayout {
         icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
         if (showSuggestions && suggestionsScroll == null) addSuggestionStrip(compact ? 30 : 36);
 
+        // Keep the IME height stable when symbol pages hide word suggestions.
+        if (symbols && ime.reservesSuggestionSpace()) {
+            addView(new android.widget.Space(getContext()),
+                    new LayoutParams(LayoutParams.MATCH_PARENT, dp(compact ? 30 : 36)));
+        }
+
+        boolean transition = animateLayout && ValueAnimator.areAnimatorsEnabled() && isShown();
         for (int i = 0; i < rows.length; i++) {
             LinearLayout letters = row(keyHeight);
+            if (transition) {
+                // Animate only the new rows so taps work immediately and the toolbar stays still.
+                letters.setAlpha(0.35f);
+                letters.setTranslationY(dp(7) * (symbols && page == 0 ? 1 : -1));
+                letters.animate().alpha(1f).translationY(0f).setDuration(160)
+                        .setInterpolator(RELEASE_EASING).start();
+            }
             if (!numeric && i == 2) {
                 if (symbols) {
                     label(letters, page == 0 ? "=\\<" : "?123", getResources().getString(R.string.next_page_of_symbols),
