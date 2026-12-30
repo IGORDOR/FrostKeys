@@ -40,20 +40,16 @@ public class SetupActivity extends Activity {
         colors = new FrostColors(this);
         keyboardManager = getSystemService(InputMethodManager.class);
 
+        LinearLayout root = column();
+        root.setBackgroundColor(colors.surface);
+        root.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        int width = Math.min(dp(540), getResources().getDisplayMetrics().widthPixels - dp(40));
+        LinearLayout page = column();
         ScrollView scroll = new ScrollView(this);
         scroll.setId(android.R.id.list);
         scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setBackgroundColor(colors.surface);
-
-        LinearLayout shell = column();
-        shell.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        shell.setPadding(dp(20), dp(18), dp(20), dp(32));
-        scroll.addView(shell);
-
-        LinearLayout page = column();
-        int maxWidth = Math.max(dp(240), getResources().getDisplayMetrics().widthPixels - dp(40));
-        shell.addView(page, new LinearLayout.LayoutParams(Math.min(dp(540), maxWidth), -2));
+        page.setPadding(0, this instanceof Section ? 0 : dp(18), 0, dp(32));
+        scroll.addView(page);
 
         if (this instanceof Section) {
             int index = getIntent().getIntExtra("section", -1);
@@ -69,10 +65,14 @@ public class SetupActivity extends Activity {
             back.setContentDescription(getString(R.string.navigate_back));
             back.setBackground(FrostColors.ripple(this, colors.raised, colors.text, 24));
             back.setOnClickListener(v -> finish());
-            page.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            // The navigation bar stays outside the scrolling settings viewport.
+            LinearLayout header = column();
+            header.setPadding(0, dp(18), 0, dp(12));
+            header.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            root.addView(header, new LinearLayout.LayoutParams(width, -2));
             TextView heading = text(title, 28, colors.text, true);
             if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
-            add(page, heading, 12);
+            add(page, heading, 0);
             int section = SECTIONS[index];
             if (section == R.string.setup) buildSetup(page);
             else if (section == R.string.appearance) buildKeys(page);
@@ -85,9 +85,10 @@ public class SetupActivity extends Activity {
         }
         page.setFocusableInTouchMode(true);
         page.requestFocus();
-        setContentView(scroll);
-        configureInsets(scroll);
-        scroll.requestApplyInsets();
+        root.addView(scroll, new LinearLayout.LayoutParams(width, 0, 1));
+        setContentView(root);
+        configureInsets(root);
+        root.requestApplyInsets();
     }
 
     private void buildMenu(LinearLayout page) {
@@ -230,7 +231,7 @@ public class SetupActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void configureInsets(ScrollView scroll) {
+    private void configureInsets(View root) {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -242,7 +243,7 @@ public class SetupActivity extends Activity {
                         | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
                 controller.setSystemBarsAppearance(colors.dark ? 0 : lightBars, lightBars);
             }
-            scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
                 var bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 var ime = insets.getInsets(WindowInsets.Type.ime());
                 view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
