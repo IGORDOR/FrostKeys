@@ -33,6 +33,9 @@ import android.widget.TextView;
 import java.util.List;
 
 final class KeyboardView extends LinearLayout {
+    private enum Panel { KEYS, CLIPBOARD, EMOJI, VOICE }
+    private Panel currentPanel;
+
     enum Motion { NONE, SYMBOLS, SHIFT, LANGUAGE }
     enum Icon {LEFT, RIGHT, DOWN, SETTINGS, CLIPBOARD, MIC, SMILE, LANGUAGE, SHIFT, CAPS, DELETE, SEARCH, CHECK, ENTER}
 
@@ -74,6 +77,8 @@ final class KeyboardView extends LinearLayout {
 
     @Override protected void onDetachedFromWindow() {
         dismissAlternate();
+        currentPanel = null;
+        resetPanelMotion();
         super.onDetachedFromWindow();
     }
 
@@ -100,6 +105,27 @@ final class KeyboardView extends LinearLayout {
         int navigation = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
         int gestures = insets.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom;
         return Math.max(navigation, gestures);
+    }
+
+    private void resetPanelMotion() {
+        animate().cancel();
+        setAlpha(1f);
+        setTranslationY(0f);
+    }
+
+    private void showPanel(Panel next) {
+        Panel previous = currentPanel;
+        currentPanel = next;
+        // Dictation status and clipboard updates must not restart the transition.
+        if (previous == next) return;
+        resetPanelMotion();
+        if (previous == null || !isShown() || !ValueAnimator.areAnimatorsEnabled()) return;
+
+        // The window owns the frosted background. Move only the live controls.
+        setTranslationY(dp(10) * (next == Panel.KEYS ? -1 : 1));
+        setAlpha(0.18f);
+        animate().translationY(0f).alpha(1f).setDuration(190)
+                .setInterpolator(RELEASE_EASING).start();
     }
 
     void render(FrostColors palette, String[] rows, boolean russian, boolean uppercase,
@@ -131,6 +157,9 @@ final class KeyboardView extends LinearLayout {
         cornerScale = prefs.getInt("keys_corners", 100) / 100f;
 
         int status = ime.voiceStatus();
+        boolean emojiOpen = ime.isEmojiOpen();
+        showPanel(status != 0 ? Panel.VOICE : emojiOpen ? Panel.EMOJI
+                : clipboardOpen ? Panel.CLIPBOARD : Panel.KEYS);
         if (status != 0) {
             int height = 4 * keyHeight + (compact ? 35 : 42)
                     + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0);
@@ -144,7 +173,6 @@ final class KeyboardView extends LinearLayout {
                     clipboardOpen ? getResources().getString(R.string.back_to_keys) : getResources().getString(R.string.clipboard),
                     0, true, clipboardOpen, ime::toggleClipboard);
         }
-        boolean emojiOpen = ime.isEmojiOpen();
         if (ime.canUseTextTools()) {
             icon(toolbar, Icon.MIC, getResources().getString(R.string.voice_input),
                     0, true, false, ime::startVoiceInput);

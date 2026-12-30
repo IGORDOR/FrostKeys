@@ -226,7 +226,7 @@ public final class FrostInputService extends InputMethodService {
                     : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         if (Build.VERSION.SDK_INT >= 31) {
-            window.setBackgroundBlurRadius(blur ? FrostColors.dp(this, 44) : 0);
+            window.setBackgroundBlurRadius(blur ? Math.min(180, FrostColors.dp(this, 76)) : 0);
         }
     }
 

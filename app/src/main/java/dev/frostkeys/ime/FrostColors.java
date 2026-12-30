@@ -51,13 +51,13 @@ final class FrostColors {
     }
 
     GradientDrawable frostedPanel(Context context, boolean blur) {
-        // Use a denser tint when Android cannot diffuse the content behind the IME.
-        int opacity = blur ? (dark ? 196 : 182) : (dark ? 240 : 234);
+        // Only let the backdrop contribute color when Android can blur it.
+        int opacity = dark ? 226 : 218;
         GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {
-                    withAlpha(mix(panelStart, Color.WHITE, dark ? 0.045f : 0.22f), opacity),
-                    withAlpha(surface, opacity - 12),
-                    withAlpha(panelEnd, opacity + 10)
+                    withAlpha(mix(panelStart, Color.WHITE, dark ? 0.045f : 0.22f), blur ? opacity : 255),
+                    withAlpha(surface, blur ? opacity - 6 : 255),
+                    withAlpha(panelEnd, blur ? opacity + 6 : 255)
                 });
         panel.setStroke(Math.max(1, dp(context, 0.6f)), withAlpha(Color.WHITE, dark ? 44 : 128));
         int radius = dp(context, 24);
