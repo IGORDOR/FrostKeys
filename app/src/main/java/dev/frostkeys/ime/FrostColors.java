@@ -84,7 +84,8 @@ final class FrostColors {
         GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {highlight, color, shade});
         face.setCornerRadius(dp(context, radius));
-        face.setStroke(Math.max(1, dp(context, 0.5f)), withAlpha(Color.WHITE, dark ? 32 : 104));
+        int border = dark ? withAlpha(Color.WHITE, 32) : withAlpha(text, 104);
+        face.setStroke(Math.max(1, dp(context, dark ? 0.5f : 1f)), border);
         return new RippleDrawable(ColorStateList.valueOf(withAlpha(ink, 64)),
                 face, shape(context, Color.WHITE, radius));
     }
