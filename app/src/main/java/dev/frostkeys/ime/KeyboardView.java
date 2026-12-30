@@ -30,6 +30,7 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.List;
 
 final class KeyboardView extends LinearLayout {
@@ -204,6 +205,7 @@ final class KeyboardView extends LinearLayout {
         }
 
         if (!ValueAnimator.areAnimatorsEnabled() || !isShown()) motion = Motion.NONE;
+        List<KeyLabel> rising = motion == Motion.SHIFT ? new ArrayList<>() : null;
         for (int i = 0; i < rows.length; i++) {
             LinearLayout letters = row(keyHeight);
             if (motion == Motion.SYMBOLS) {
@@ -237,8 +239,8 @@ final class KeyboardView extends LinearLayout {
             }
             for (int j = 0; j < values.length(); j++) {
                 String value = ime.keyLabel(String.valueOf(values.charAt(j)), uppercase);
-                TextView key = label(letters, value, value, 1, false, 21, () -> ime.type(value));
-                if (motion == Motion.SHIFT) fadeLabel(key);
+                KeyLabel key = label(letters, value, value, 1, false, 21, () -> ime.type(value));
+                if (rising != null) rising.add(key);
                 if (values.charAt(j) == 'е') {
                     String alternate = ime.keyLabel("ё", uppercase);
                     AlternateGesture gesture = new AlternateGesture(alternate);
@@ -253,6 +255,7 @@ final class KeyboardView extends LinearLayout {
             }
         }
 
+        if (rising != null) liftLetters(rising);
         LinearLayout bottom = row(keyHeight);
         if (numeric) {
             label(bottom, phone ? "*" : "−", phone ? getResources().getString(R.string.asterisk) : getResources().getString(R.string.minus), 0.75f,
@@ -613,9 +616,48 @@ final class KeyboardView extends LinearLayout {
         }
     }
 
-    private TextView label(LinearLayout row, String text, String description, float weight,
+    private static final class KeyLabel extends TextView {
+        private float offset;
+
+        KeyLabel(android.content.Context context) {
+            super(context);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (offset == 0f) {
+                super.onDraw(canvas);
+                return;
+            }
+            // Move just the glyph, leaving the surface, ripple and touch target fixed.
+            int save = canvas.save();
+            canvas.translate(0, offset);
+            super.onDraw(canvas);
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private void liftLetters(List<KeyLabel> keys) {
+        float distance = Math.min(dp(8), (dp(keyHeight) - 2 * verticalMargin) * 0.2f);
+        int ink = colors.text;
+        ValueAnimator lift = ValueAnimator.ofFloat(0f, 1f);
+        lift.setDuration(190);
+        lift.setInterpolator(new PathInterpolator(0.22f, 0.55f, 0.28f, 1f));
+        lift.addUpdateListener(animation -> {
+            float progress = animation.getAnimatedFraction();
+            float offset = distance * (1f - progress);
+            int color = FrostColors.withAlpha(ink, Math.round(48 + (Color.alpha(ink) - 48) * progress));
+            for (KeyLabel key : keys) {
+                key.offset = offset;
+                key.setTextColor(color);
+                key.invalidate();
+            }
+        });
+        lift.start();
+    }
+
+    private KeyLabel label(LinearLayout row, String text, String description, float weight,
             boolean tonal, int size, Runnable action) {
-        TextView key = new TextView(getContext());
+        KeyLabel key = new KeyLabel(getContext());
         key.setText(text);
         int sp = size == 21 ? fontSize : size;
         key.setTextSize(sp);
