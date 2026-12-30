@@ -30,10 +30,10 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 public final class FrostInputService extends InputMethodService {
-    private static final String[] ENGLISH = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
-    private static final String[] RUSSIAN = {"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"};
+    private static final String[] ENGLISH = {"qwertyuiop", "asdfghjkl", "zxcvbnm!?"};
+    private static final String[] RUSSIAN = {"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю!?"};
     private static final String[][] SYMBOLS = {
-        {"1234567890", "@#$%&-+()", "!?/:;'\""},
+        {"1234567890", "@#$%&-+()", "/:;'\"!?"},
         {"~`|•√π÷×¶∆", "£¢€¥^°={}", "_©®™[]\\"}
     };
     private static final String[] DIAL_PAD = {"123", "456", "789"};
@@ -200,11 +200,14 @@ public final class FrostInputService extends InputMethodService {
         int transparency = settings.getInt(FrostColors.TRANSPARENCY_PREF, FrostColors.DEFAULT_TRANSPARENCY);
         transparency = Math.max(0, Math.min(100, transparency));
         int start = FrostColors.withAlpha(colors.panelStart,
-                FrostColors.panelAlpha(blur ? 118 : 135, transparency));
+                FrostColors.panelAlpha(blur ? 140 : 192, transparency));
         int end = FrostColors.withAlpha(colors.panelEnd,
-                FrostColors.panelAlpha(blur ? 148 : 166, transparency));
+                FrostColors.panelAlpha(blur ? 162 : 211, transparency));
         GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {start, end});
+                new int[] {start, FrostColors.withAlpha(colors.surface,
+                        FrostColors.panelAlpha(blur ? 118 : 176, transparency)), end});
+        glass.setStroke(Math.max(1, FrostColors.dp(this, 0.6f)),
+                FrostColors.withAlpha(Color.WHITE, (colors.dark ? 60 : 150) * (100 - transparency) / 100));
         int radius = FrostColors.dp(this, 24);
         glass.setCornerRadii(new float[] {radius, radius, radius, radius, 0, 0, 0, 0});
         window.setBackgroundDrawable(glass);
@@ -227,7 +230,7 @@ public final class FrostInputService extends InputMethodService {
         }
         if (Build.VERSION.SDK_INT >= 31) {
             float blurScale = Math.min(1f, (100 - transparency) / (float) (100 - FrostColors.DEFAULT_TRANSPARENCY));
-            int blurRadius = blur && transparency > 0 ? FrostColors.dp(this, 30 * blurScale) : 0;
+            int blurRadius = blur && transparency > 0 ? FrostColors.dp(this, 38 * blurScale) : 0;
             window.setBackgroundBlurRadius(blurRadius);
         }
     }

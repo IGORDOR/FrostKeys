@@ -73,6 +73,19 @@ final class FrostColors {
         return shape;
     }
 
+    RippleDrawable glassKey(Context context, int color, int ink, float radius) {
+        int alpha = Color.alpha(color);
+        int highlight = withAlpha(mix(color, Color.WHITE, dark ? 0.12f : 0.22f),
+                Math.min(255, alpha + 24));
+        int shade = withAlpha(mix(color, panelEnd, 0.14f), alpha - 14);
+        GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {highlight, color, shade});
+        face.setCornerRadius(dp(context, radius));
+        face.setStroke(Math.max(1, dp(context, 0.5f)), withAlpha(Color.WHITE, dark ? 46 : 132));
+        return new RippleDrawable(ColorStateList.valueOf(withAlpha(ink, 64)),
+                face, shape(context, Color.WHITE, radius));
+    }
+
     static RippleDrawable ripple(Context context, int color, int ink, float radius) {
         return ripple(context, color, ink, radius, 36);
     }

@@ -498,7 +498,9 @@ final class KeyboardView extends LinearLayout {
             radius = Math.round(radius * cornerScale);
         }
         row.addView(key, params);
-        key.setBackground(FrostColors.ripple(getContext(), fill, ink, radius, 64));
+        key.setBackground(weight > 0 && row.getParent() == this
+                ? colors.glassKey(getContext(), fill, ink, radius)
+                : FrostColors.ripple(getContext(), fill, ink, radius, 64));
         key.setStateListAnimator(keyPressMotion());
         key.setContentDescription(description);
         key.setFocusable(true);
