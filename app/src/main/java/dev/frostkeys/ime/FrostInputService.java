@@ -1,5 +1,12 @@
 package dev.frostkeys.ime;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.widget.Toast;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -115,6 +122,7 @@ public final class FrostInputService extends InputMethodService {
     }
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
+        releaseVoice();
         super.onStartInput(info, restarting);
         if (keyboard != null) keyboard.showSuggestions("", Collections.emptyList(), false);
         editor = info;
@@ -165,6 +173,7 @@ public final class FrostInputService extends InputMethodService {
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
+        releaseVoice();
         if (keyboard != null) keyboard.dismissAlternate();
         stopClipboardListener();
         emojiOpen = false;
@@ -174,6 +183,7 @@ public final class FrostInputService extends InputMethodService {
     }
 
     @Override public void onDestroy() {
+        releaseVoice();
         destroyed = true;
         settings.unregisterOnSharedPreferenceChangeListener(appearanceListener);
         stopClipboardListener();
@@ -270,24 +280,122 @@ public final class FrostInputService extends InputMethodService {
         drawKeys();
     }
 
+    private Dictation voice;
+
+    int voiceStatus() {
+        return voice == null ? 0 : voice.status;
+    }
+
     void startVoiceInput() {
-        if (!canUseTextTools()) return;
-        InputMethodManager manager = getSystemService(InputMethodManager.class);
-        // Delegate recording and insertion to an enabled voice IME.
-        for (var method : manager.getEnabledInputMethodList()) {
-            for (var subtype : manager.getEnabledInputMethodSubtypeList(method, true)) {
-                if (!"voice".equalsIgnoreCase(subtype.getMode())) continue;
-                try {
-                    if (Build.VERSION.SDK_INT >= 28) switchInputMethod(method.getId(), subtype);
-                    else switchInputMethod(method.getId());
-                    return;
-                } catch (IllegalArgumentException | SecurityException unavailable) {
-                    // The provider may have been disabled since the list was read.
-                }
-            }
+        if (voice != null || !canUseTextTools() || !isInputViewShown()) return;
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, R.string.enable_voice, Toast.LENGTH_LONG).show();
+            return;
         }
-        android.widget.Toast.makeText(this, R.string.enable_voice, android.widget.Toast.LENGTH_LONG).show();
-        showSystemKeyboards();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            startActivity(new Intent(this, MicPermissionActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        InputConnection target = getCurrentInputConnection();
+        if (target == null) return;
+        clipboardOpen = emojiOpen = false;
+        try {
+            voice = new Dictation(target);
+            voice.start();
+        } catch (RuntimeException unavailable) {
+            cancelVoice();
+            Toast.makeText(this, R.string.enable_voice, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    void finishVoice() {
+        if (voice == null || voice.status != R.string.voice_listening) return;
+        voice.onEndOfSpeech();
+        voice.recognizer.stopListening();
+    }
+
+    void cancelVoice() {
+        releaseVoice();
+        drawKeys();
+    }
+
+    @Override public void onWindowHidden() {
+        releaseVoice();
+        super.onWindowHidden();
+    }
+
+    private void releaseVoice() {
+        Dictation old = voice;
+        voice = null;
+        if (old == null) return;
+        main.removeCallbacks(old.timeout);
+        old.recognizer.cancel();
+        old.recognizer.destroy();
+    }
+
+    private final class Dictation implements RecognitionListener {
+        final SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(FrostInputService.this);
+        final InputConnection target;
+        final Runnable timeout = () -> onError(SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
+        int status = R.string.voice_starting;
+
+        Dictation(InputConnection target) { this.target = target; }
+
+        void start() {
+            recognizer.setRecognitionListener(this);
+            drawKeys();
+            main.postDelayed(timeout, 60000);
+            recognizer.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, russian ? "ru-RU" : "en-US")
+                    .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1));
+        }
+
+        @Override public void onReadyForSpeech(Bundle params) {
+            if (voice != this || status != R.string.voice_starting) return;
+            status = R.string.voice_listening;
+            drawKeys();
+        }
+
+        @Override public void onEndOfSpeech() {
+            if (voice != this || status == R.string.voice_processing) return;
+            status = R.string.voice_processing;
+            main.removeCallbacks(timeout);
+            main.postDelayed(timeout, 15000);
+            drawKeys();
+        }
+
+        @Override public void onResults(Bundle results) {
+            if (voice != this) return;
+            var matches = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            if (matches == null || matches.isEmpty() || TextUtils.isEmpty(matches.get(0))) {
+                onError(SpeechRecognizer.ERROR_NO_MATCH);
+                return;
+            }
+            releaseVoice();
+            if (isInputViewShown() && canUseTextTools() && target == getCurrentInputConnection()) {
+                type(matches.get(0));
+            }
+            drawKeys();
+        }
+
+        @Override public void onError(int error) {
+            if (voice != this) return;
+            cancelVoice();
+            int message = switch (error) {
+                case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.voice_permission;
+                case SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> R.string.voice_network;
+                case SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.voice_silence;
+                default -> R.string.enable_voice;
+            };
+            Toast.makeText(FrostInputService.this, message, Toast.LENGTH_LONG).show();
+        }
+
+        @Override public void onBeginningOfSpeech() {}
+        @Override public void onRmsChanged(float rms) {}
+        @Override public void onBufferReceived(byte[] data) {}
+        @Override public void onPartialResults(Bundle partial) {}
+        @Override public void onEvent(int type, Bundle params) {}
     }
 
     boolean canUseClipboard() {
@@ -390,7 +498,7 @@ public final class FrostInputService extends InputMethodService {
     }
 
     boolean hasSuggestionStrip() {
-        return !emojiOpen && !symbols && reservesSuggestionSpace();
+        return voice == null && !emojiOpen && !symbols && reservesSuggestionSpace();
     }
 
     boolean reservesSuggestionSpace() {

@@ -59,5 +59,12 @@
     <string name="switch_keyboard">Switch keyboard</string>
     <string name="voice_input">Voice typing</string>
     <string name="emoji">Emoji</string>
-    <string name="enable_voice">Enable a voice typing keyboard in Android keyboard settings.</string>
+    <string name="enable_voice">Speech recognition failed. Check your speech service and language settings.</string>
+    <string name="voice_retry">Tap the microphone again to dictate.</string>
+    <string name="voice_permission">Allow microphone access in Frost Keys app permissions.</string>
+    <string name="voice_starting">Starting microphone…</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_processing">Recognizing speech…</string>
+    <string name="voice_network">Check your internet connection and try again.</string>
+    <string name="voice_silence">No speech recognized. Try again.</string>
 </resources>

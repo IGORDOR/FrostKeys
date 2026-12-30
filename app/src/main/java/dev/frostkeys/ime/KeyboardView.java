@@ -130,6 +130,13 @@ final class KeyboardView extends LinearLayout {
         fontSize = prefs.getInt("keys_font", 21);
         cornerScale = prefs.getInt("keys_corners", 100) / 100f;
 
+        int status = ime.voiceStatus();
+        if (status != 0) {
+            int height = 4 * keyHeight + (compact ? 35 : 42)
+                    + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0);
+            renderVoice(status, height);
+            return;
+        }
         LinearLayout toolbar = row(this, compact ? 35 : 42, 0);
         icon(toolbar, Icon.SETTINGS, getResources().getString(R.string.keyboard_settings), 0, true, false, ime::openSettings);
         if (ime.canUseClipboard()) {
@@ -249,6 +256,42 @@ final class KeyboardView extends LinearLayout {
             label(bottom, ".", getResources().getString(R.string.period), 0.8f, false, 21, () -> ime.type("."));
         }
         icon(bottom, enter, enterLabel, 1.45f, false, true, ime::enter);
+    }
+
+    private void renderVoice(int status, int height) {
+        LinearLayout panel = new LinearLayout(getContext());
+        panel.setOrientation(VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        addView(panel, new LayoutParams(LayoutParams.MATCH_PARENT, dp(height - keyHeight)));
+        IconView mic = new IconView(Icon.MIC, colors.primary);
+        mic.setBackground(FrostColors.shape(getContext(), colors.accent, 28));
+        panel.addView(mic, new LayoutParams(dp(56), dp(56)));
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            ObjectAnimator pulse = ObjectAnimator.ofPropertyValuesHolder(mic,
+                    PropertyValuesHolder.ofFloat(View.SCALE_X, 0.88f, 1.08f),
+                    PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.88f, 1.08f));
+            pulse.setDuration(600);
+            pulse.setRepeatMode(ValueAnimator.REVERSE);
+            pulse.setRepeatCount(ValueAnimator.INFINITE);
+            mic.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) { pulse.start(); }
+                @Override public void onViewDetachedFromWindow(View v) { pulse.cancel(); }
+            });
+        }
+        TextView message = new TextView(getContext());
+        message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        message.setText(status);
+        message.setTextSize(18);
+        message.setTextColor(colors.text);
+        message.setPadding(0, dp(12), 0, 0);
+        panel.addView(message);
+        LinearLayout actions = row(keyHeight);
+        String cancel = getResources().getString(android.R.string.cancel);
+        label(actions, cancel, cancel, 1, true, 16, ime::cancelVoice);
+        if (status == R.string.voice_listening) {
+            String done = getResources().getString(R.string.done);
+            label(actions, done, done, 1, true, 16, ime::finishVoice);
+        }
     }
 
     private static final String[] EMOJI = (

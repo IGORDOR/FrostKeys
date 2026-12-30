@@ -59,5 +59,12 @@
     <string name="switch_keyboard">Сменить клавиатуру</string>
     <string name="voice_input">Голосовой ввод</string>
     <string name="emoji">Эмодзи</string>
-    <string name="enable_voice">Включите голосовой ввод в настройках клавиатур Android.</string>
+    <string name="enable_voice">Проверьте службу распознавания речи и выбранный язык.</string>
+    <string name="voice_retry">Нажмите микрофон ещё раз для диктовки.</string>
+    <string name="voice_permission">Разрешите доступ к микрофону в настройках приложения Frost Keys.</string>
+    <string name="voice_starting">Включаю микрофон…</string>
+    <string name="voice_listening">Слушаю…</string>
+    <string name="voice_processing">Распознаю речь…</string>
+    <string name="voice_network">Проверьте подключение к интернету и повторите попытку.</string>
+    <string name="voice_silence">Речь не распознана. Попробуйте ещё раз.</string>
 </resources>
