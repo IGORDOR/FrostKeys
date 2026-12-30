@@ -36,6 +36,9 @@ import java.util.List;
 final class KeyboardView extends LinearLayout {
     private enum Panel { KEYS, CLIPBOARD, EMOJI, VOICE }
     private Panel currentPanel;
+    private LinearLayout toolbar;
+    private View outgoingToolbar;
+    private static final PathInterpolator TOOLBAR_EASING = new PathInterpolator(0.25f, 0f, 0.2f, 1f);
 
     enum Motion { NONE, SYMBOLS, SHIFT, LANGUAGE }
     enum Icon {LEFT, RIGHT, DOWN, SETTINGS, CLIPBOARD, MIC, SMILE, LANGUAGE, SHIFT, CAPS, DELETE, SEARCH, CHECK, ENTER}
@@ -79,7 +82,8 @@ final class KeyboardView extends LinearLayout {
     @Override protected void onDetachedFromWindow() {
         dismissAlternate();
         currentPanel = null;
-        resetPanelMotion();
+        clearOutgoingToolbar();
+        if (toolbar != null) toolbar.animate().cancel();
         super.onDetachedFromWindow();
     }
 
@@ -108,28 +112,72 @@ final class KeyboardView extends LinearLayout {
         return Math.max(navigation, gestures);
     }
 
-    private void resetPanelMotion() {
-        animate().cancel();
-        setAlpha(1f);
-        setTranslationY(0f);
+    private void clearOutgoingToolbar() {
+        if (outgoingToolbar == null) return;
+        outgoingToolbar.animate().cancel();
+        getOverlay().remove(outgoingToolbar);
+        outgoingToolbar = null;
     }
 
-    private void showPanel(Panel next) {
-        Panel previous = currentPanel;
-        currentPanel = next;
-        // Dictation status and clipboard updates must not restart the transition.
-        if (previous == next) return;
-        resetPanelMotion();
-        if (previous == null || !isShown() || !ValueAnimator.areAnimatorsEnabled()) return;
-
-        // The window owns the frosted background. Move only the live controls.
-        setTranslationY(dp(10) * (next == Panel.KEYS ? -1 : 1));
-        setAlpha(0.18f);
-        animate().translationY(0f).alpha(1f).setDuration(190)
-                .setInterpolator(RELEASE_EASING).start();
+    private void openSettings() {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            ime.openSettings();
+            return;
+        }
+        LinearLayout bar = toolbar;
+        bar.animate().translationX(getWidth()).alpha(0f).setDuration(160)
+                .setInterpolator(TOOLBAR_EASING).withEndAction(() -> {
+                    if (toolbar != bar || !isShown()) return;
+                    bar.setTranslationX(0);
+                    bar.setAlpha(1);
+                    ime.openSettings();
+                }).start();
     }
 
     void render(FrostColors palette, String[] rows, boolean russian, boolean uppercase,
+            boolean caps, boolean symbols, boolean numeric, boolean phone, int page, Icon enter,
+            String enterLabel, Motion motion) {
+        Panel previous = currentPanel;
+        currentPanel = ime.voiceStatus() != 0 ? Panel.VOICE : ime.isEmojiOpen() ? Panel.EMOJI
+                : ime.isClipboardOpen() ? Panel.CLIPBOARD : Panel.KEYS;
+        boolean transition = previous != null && previous != currentPanel
+                && isShown() && ValueAnimator.areAnimatorsEnabled();
+        LinearLayout old = toolbar;
+        if (old != null) old.animate().cancel();
+        toolbar = null;
+        if (previous != currentPanel) clearOutgoingToolbar();
+        buildPanel(palette, rows, russian, uppercase, caps, symbols, numeric, phone, page,
+                enter, enterLabel, motion);
+        if (!transition) return;
+
+        int direction = currentPanel == Panel.KEYS ? -1 : 1;
+        // The detached bar is visual only. New controls handle taps immediately.
+        if (old != null && old.getWidth() > 0) {
+            outgoingToolbar = old;
+            getOverlay().add(old);
+            old.animate().translationX(direction * getWidth()).alpha(0f).setDuration(210)
+                    .setInterpolator(TOOLBAR_EASING).withEndAction(() -> {
+                        getOverlay().remove(old);
+                        if (outgoingToolbar == old) outgoingToolbar = null;
+                    }).start();
+        }
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child == toolbar) {
+                child.setTranslationX(-direction * getWidth());
+                child.setAlpha(0f);
+                child.animate().translationX(0).alpha(1f).setDuration(210)
+                        .setInterpolator(TOOLBAR_EASING).start();
+            } else {
+                child.setTranslationY(direction * dp(10));
+                child.setAlpha(0.18f);
+                child.animate().translationY(0).alpha(1f).setDuration(190)
+                        .setInterpolator(RELEASE_EASING).start();
+            }
+        }
+    }
+
+    private void buildPanel(FrostColors palette, String[] rows, boolean russian, boolean uppercase,
             boolean caps, boolean symbols, boolean numeric, boolean phone, int page, Icon enter,
             String enterLabel, Motion motion) {
         boolean clipboardOpen = ime.isClipboardOpen();
@@ -159,16 +207,14 @@ final class KeyboardView extends LinearLayout {
 
         int status = ime.voiceStatus();
         boolean emojiOpen = ime.isEmojiOpen();
-        showPanel(status != 0 ? Panel.VOICE : emojiOpen ? Panel.EMOJI
-                : clipboardOpen ? Panel.CLIPBOARD : Panel.KEYS);
         if (status != 0) {
             int height = 4 * keyHeight + (compact ? 35 : 42)
                     + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0);
             renderVoice(status, height);
             return;
         }
-        LinearLayout toolbar = row(this, compact ? 35 : 42, 0);
-        icon(toolbar, Icon.SETTINGS, getResources().getString(R.string.keyboard_settings), 0, true, false, ime::openSettings);
+        toolbar = row(this, compact ? 35 : 42, 0);
+        icon(toolbar, Icon.SETTINGS, getResources().getString(R.string.keyboard_settings), 0, true, false, this::openSettings);
         if (ime.canUseClipboard()) {
             icon(toolbar, Icon.CLIPBOARD,
                     clipboardOpen ? getResources().getString(R.string.back_to_keys) : getResources().getString(R.string.clipboard),
