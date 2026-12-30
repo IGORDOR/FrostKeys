@@ -64,7 +64,7 @@ public final class SetupActivity extends Activity {
         TextView title = text(getString(R.string.app_name), 36, colors.text, true);
         if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         add(hero, title, 8);
-        add(hero, text("Системная клавиатура с матовым стеклом", 15, colors.muted, false), 3);
+        add(hero, text(getResources().getString(R.string.a_keyboard_with_a_frosted_glass_back), 15, colors.muted, false), 3);
         status = text("", 13, colors.onAccent, true);
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(12), dp(6), dp(12), dp(6));
@@ -73,44 +73,44 @@ public final class SetupActivity extends Activity {
         statusParams.topMargin = dp(15);
         hero.addView(status, statusParams);
 
-        LinearLayout setup = section(page, "Подключение");
-        enableButton = button("Включить в Android", false, view ->
+        LinearLayout setup = section(page, getResources().getString(R.string.setup));
+        enableButton = button(getResources().getString(R.string.enable_in_android), false, view ->
                 startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        pickerButton = button("Выбрать Frost Keys", true, view -> keyboardManager.showInputMethodPicker());
+        pickerButton = button(getResources().getString(R.string.select_frost_keys), true, view -> keyboardManager.showInputMethodPicker());
         add(setup, enableButton, 11);
         add(setup, pickerButton, 8);
 
-        LinearLayout appearance = section(page, "Оформление");
-        MaterialPreferenceSwitch blur = preferenceSwitch("Размытие фона", "blur", true);
+        LinearLayout appearance = section(page, getResources().getString(R.string.appearance));
+        MaterialPreferenceSwitch blur = preferenceSwitch(getResources().getString(R.string.background_blur), "blur", true);
         blur.setEnabled(Build.VERSION.SDK_INT >= 31);
         add(appearance, blur, 2);
         add(appearance, text(Build.VERSION.SDK_INT >= 31
-                ? "Размытие дополняет прозрачный фон на поддерживаемых устройствах."
-                : "Используется прозрачный фон. Системное размытие доступно с Android 12.",
+                ? getResources().getString(R.string.blur_adds_a_frosted_effect_to_the_tr)
+                : getResources().getString(R.string.the_keyboard_uses_a_translucent_back),
                 13, colors.muted, false), 0);
-        addSlider(appearance, "Прозрачность фона", FrostColors.TRANSPARENCY_PREF,
+        addSlider(appearance, getResources().getString(R.string.background_transparency), FrostColors.TRANSPARENCY_PREF,
                 0, 100, FrostColors.DEFAULT_TRANSPARENCY, "%");
 
-        LinearLayout keys = section(page, "Размеры клавиш");
-        Runnable width = addSlider(keys, "Ширина клавиш", "keys_width", 0, 8, 4, "/8");
-        Runnable height = addSlider(keys, "Высота ряда", "keys_height", 85, 125, 100, "%");
-        Runnable gap = addSlider(keys, "Расстояние между рядами", "keys_gap", 0, 10, 6, " dp");
-        Runnable font = addSlider(keys, "Размер букв и цифр", "keys_font", 15, 27, 21, " sp");
-        Runnable corners = addSlider(keys, "Скругление углов", "keys_corners", 0, 180, 100, "%");
-        add(keys, button("Сбросить размеры", false, view -> {
+        LinearLayout keys = section(page, getResources().getString(R.string.key_size));
+        Runnable width = addSlider(keys, getResources().getString(R.string.key_width), "keys_width", 0, 8, 4, "/8");
+        Runnable height = addSlider(keys, getResources().getString(R.string.row_height), "keys_height", 85, 125, 100, "%");
+        Runnable gap = addSlider(keys, getResources().getString(R.string.row_spacing), "keys_gap", 0, 10, 6, " dp");
+        Runnable font = addSlider(keys, getResources().getString(R.string.letter_and_number_size), "keys_font", 15, 27, 21, " sp");
+        Runnable corners = addSlider(keys, getResources().getString(R.string.corner_radius), "keys_corners", 0, 180, 100, "%");
+        add(keys, button(getResources().getString(R.string.reset_sizes), false, view -> {
             for (Runnable reset : new Runnable[]{width, height, gap, font, corners}) {
                 reset.run();
             }
         }), 8);
 
-        LinearLayout feedback = section(page, "Тактильный отклик");
-        add(feedback, preferenceSwitch("Вибрация клавиш", "key_vibration", false), 2);
+        LinearLayout feedback = section(page, getResources().getString(R.string.haptic_feedback));
+        add(feedback, preferenceSwitch(getResources().getString(R.string.vibrate_on_keypress), "key_vibration", false), 2);
 
-        LinearLayout practice = section(page, "Проверка ввода");
+        LinearLayout practice = section(page, getResources().getString(R.string.typing_test));
         EditText field = new EditText(this);
         field.setTextColor(colors.text);
         field.setHintTextColor(colors.muted);
-        field.setHint("Напечатайте что-нибудь");
+        field.setHint(getResources().getString(R.string.type_something));
         field.setTextSize(16);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -180,11 +180,11 @@ public final class SetupActivity extends Activity {
             }
         }
         enabled |= selected;
-        status.setText(selected ? "Активна" : enabled ? "Готова к выбору" : "Требуется подключение");
+        status.setText(selected ? getResources().getString(R.string.active) : enabled ? getResources().getString(R.string.ready_to_select) : getResources().getString(R.string.setup_required));
         enableButton.setVisibility(enabled ? View.GONE : View.VISIBLE);
         pickerButton.setEnabled(enabled);
         pickerButton.setAlpha(enabled ? 1f : 0.53f);
-        pickerButton.setText(selected ? "Сменить клавиатуру" : "Выбрать Frost Keys");
+        pickerButton.setText(selected ? getResources().getString(R.string.switch_keyboard) : getResources().getString(R.string.select_frost_keys));
     }
 
     private boolean isSelected(ComponentName service) {

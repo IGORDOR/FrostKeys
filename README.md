@@ -1,21 +1,27 @@
 # Frost Keys
 
-Системная клавиатура для Android 8.0 и новее. Интерфейс использует цветовые роли, формы и эффекты нажатия Material Design 3. Фон клавиатуры полупрозрачный. На Android 12 и новее палитра следует системным цветам, а размытие доступно, когда устройство поддерживает межоконное размытие и Android его разрешает.
+Frost Keys is a Russian and English keyboard for Android 8.0 and later. It offers offline word suggestions, adjustable keys, and a translucent background. The interface follows Material Design 3 and uses your system colors on Android 12 and later. Background blur requires Android 12 or later and a device that supports and allows cross-window blur.
 
-## Установка
+## Get started
 
-1. Установите `FrostKeys.apk` и откройте Frost Keys.
-2. Нажмите **Включить в Android** и включите Frost Keys в системном списке.
-3. Вернитесь в приложение, нажмите **Выбрать Frost Keys** и попробуйте ввод в поле на экране настройки.
+1. Download `FrostKeys.apk` from [Releases](https://github.com/IGORDOR/FrostKeys/releases), install it, and open Frost Keys.
+2. Tap **Enable in Android** and turn on Frost Keys in the system keyboard list.
+3. Return to the app, tap **Select Frost Keys**, and try the **Typing test** field.
 
-Глобус переключает русский и английский языки. Долгое нажатие на глобус открывает системный выбор клавиатуры. Двойное нажатие Shift включает Caps Lock. Для «Ё» удерживайте «Е», проведите пальцем на всплывающую «Ё» и отпустите. Долгое нажатие на удаление стирает текст с повтором.
+The interface follows your device language. Russian devices use Russian labels. Other devices use English. You can switch typing languages independently.
 
-Подсказки над клавишами работают офлайн на русском и английском. Смахните ряд подсказок влево, чтобы увидеть больше вариантов. Значок буфера открывает вставку из Android и недавние текстовые копии. История хранится в памяти клавиатуры. Вибрация включается в настройках Frost Keys в разделе «Тактильный отклик». Прозрачность фона настраивается ползунком в разделе «Оформление».
+## Typing shortcuts
 
-Сведения об источнике и лицензии словарей находятся в `app/src/main/assets/dictionary-notices.txt`.
+- Tap the globe to switch between Russian and English. Hold it to open the Android keyboard picker.
+- Double-tap Shift for Caps Lock. To type **Ё**, hold **Е**, slide to **Ё**, and release.
+- Hold Backspace to keep deleting. Press Space after punctuation or a symbol to return to letters. After a digit, Space keeps the current layout.
+- Swipe left on the suggestion row to see more offline suggestions. See the [dictionary credits and licenses](app/src/main/assets/dictionary-notices.txt).
+- Tap the clipboard icon to paste from Android or select a recent clip. The keyboard keeps recent clips in memory.
 
-## Сборка
+## Customize the keyboard
 
-Откройте проект в Android Studio с Android SDK 35 и JDK 17 или соберите отладочный APK командой `./gradlew assembleDebug`. Результат появится в `app/build/outputs/apk/debug/app-debug.apk`.
+Under **Appearance**, adjust background transparency and blur. Under **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Turn on key vibration under **Haptic feedback**.
 
-В разделе «Размеры клавиш» можно настроить ширину клавиш, высоту ряда, расстояние между рядами, размер букв и цифр и скругление углов. Кнопка «Сбросить размеры» возвращает исходные значения.
+## Build a debug APK
+
+Open the project in Android Studio with Android SDK 35 and JDK 17, or run `bash gradlew assembleDebug`. The APK is saved to `app/build/outputs/apk/debug/app-debug.apk`.

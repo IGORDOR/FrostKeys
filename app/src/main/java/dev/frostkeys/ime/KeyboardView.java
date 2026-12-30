@@ -126,36 +126,36 @@ final class KeyboardView extends LinearLayout {
         cornerScale = prefs.getInt("keys_corners", 100) / 100f;
 
         LinearLayout toolbar = row(this, compact ? 35 : 42, 0);
-        icon(toolbar, Icon.SETTINGS, "Настройки клавиатуры", 0, true, false, ime::openSettings);
+        icon(toolbar, Icon.SETTINGS, getResources().getString(R.string.keyboard_settings), 0, true, false, ime::openSettings);
         if (ime.canUseClipboard()) {
             icon(toolbar, Icon.CLIPBOARD,
-                    clipboardOpen ? "Вернуться к клавишам" : "Буфер обмена",
+                    clipboardOpen ? getResources().getString(R.string.back_to_keys) : getResources().getString(R.string.clipboard),
                     0, true, clipboardOpen, ime::toggleClipboard);
         }
         View gap = new View(getContext());
         toolbar.addView(gap, new LayoutParams(0, 1, 1));
         if (clipboardOpen) {
             renderClipboard(4 * keyHeight + (ime.hasSuggestionStrip() ? (compact ? 30 : 36) : 0));
-            icon(toolbar, Icon.DOWN, "Скрыть клавиатуру", 0, true, false, () -> ime.requestHideSelf(0));
+            icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
             return;
         }
-        icon(toolbar, Icon.LEFT, "Курсор влево", 0, true, false,
+        icon(toolbar, Icon.LEFT, getResources().getString(R.string.move_cursor_left), 0, true, false,
                 () -> ime.cursor(KeyEvent.KEYCODE_DPAD_LEFT));
-        icon(toolbar, Icon.RIGHT, "Курсор вправо", 0, true, false,
+        icon(toolbar, Icon.RIGHT, getResources().getString(R.string.move_cursor_right), 0, true, false,
                 () -> ime.cursor(KeyEvent.KEYCODE_DPAD_RIGHT));
-        icon(toolbar, Icon.DOWN, "Скрыть клавиатуру", 0, true, false, () -> ime.requestHideSelf(0));
+        icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
         if (showSuggestions && suggestionsScroll == null) addSuggestionStrip(compact ? 30 : 36);
 
         for (int i = 0; i < rows.length; i++) {
             LinearLayout letters = row(keyHeight);
             if (!numeric && i == 2) {
                 if (symbols) {
-                    label(letters, page == 0 ? "=\\<" : "?123", "Следующая страница символов",
+                    label(letters, page == 0 ? "=\\<" : "?123", getResources().getString(R.string.next_page_of_symbols),
                             1.28f, true, 14, ime::shift);
                 } else {
                     Icon shiftIcon = caps ? Icon.CAPS : Icon.SHIFT;
-                    String shiftLabel = caps ? "Выключить Caps Lock"
-                            : uppercase ? "Строчные буквы" : "Заглавные буквы";
+                    String shiftLabel = caps ? getResources().getString(R.string.turn_off_caps_lock)
+                            : uppercase ? getResources().getString(R.string.lowercase) : getResources().getString(R.string.uppercase);
                     icon(letters, shiftIcon, shiftLabel, 1.28f, !uppercase, uppercase, ime::shift);
                 }
             }
@@ -170,22 +170,22 @@ final class KeyboardView extends LinearLayout {
                 if (values.charAt(j) == 'е') {
                     String alternate = ime.keyLabel("ё", uppercase);
                     AlternateGesture gesture = new AlternateGesture(alternate);
-                    key.setContentDescription(value + ", удерживайте для " + alternate);
+                    key.setContentDescription(getResources().getString(R.string.hold_for, value, alternate));
                     key.setOnTouchListener(gesture);
                     key.setOnLongClickListener(gesture);
                 }
             }
 
             if (i == 2 && !numeric) {
-                repeatDelete(icon(letters, Icon.DELETE, "Удалить", 1.28f, true, false, ime::delete));
+                repeatDelete(icon(letters, Icon.DELETE, getResources().getString(R.string.delete), 1.28f, true, false, ime::delete));
             }
         }
 
         LinearLayout bottom = row(keyHeight);
         if (numeric) {
-            label(bottom, phone ? "*" : "−", phone ? "Звёздочка" : "Минус", 0.75f,
+            label(bottom, phone ? "*" : "−", phone ? getResources().getString(R.string.asterisk) : getResources().getString(R.string.minus), 0.75f,
                     true, 21, () -> ime.type(phone ? "*" : "-"));
-            View zero = label(bottom, "0", phone ? "0, удерживайте для плюса" : "0",
+            View zero = label(bottom, "0", phone ? getResources().getString(R.string.zero_hold_plus) : "0",
                     1, false, 21, () -> ime.type("0"));
             if (phone) {
                 zero.setOnLongClickListener(view -> {
@@ -193,22 +193,22 @@ final class KeyboardView extends LinearLayout {
                     return true;
                 });
             }
-            label(bottom, phone ? "#" : ".", phone ? "Решётка" : "Точка", 0.75f,
+            label(bottom, phone ? "#" : ".", phone ? getResources().getString(R.string.number_sign) : getResources().getString(R.string.period), 0.75f,
                     true, 21, () -> ime.type(phone ? "#" : "."));
-            repeatDelete(icon(bottom, Icon.DELETE, "Удалить", 0.75f, true, false, ime::delete));
+            repeatDelete(icon(bottom, Icon.DELETE, getResources().getString(R.string.delete), 0.75f, true, false, ime::delete));
         } else {
             label(bottom, symbols ? (russian ? "АБВ" : "ABC") : "?123",
-                    symbols ? "Буквы" : "Цифры и символы", 1.27f, true, 14, ime::toggleSymbols);
-            View language = icon(bottom, Icon.LANGUAGE, "Сменить язык", 1, true, false,
+                    symbols ? getResources().getString(R.string.letters) : getResources().getString(R.string.numbers_and_symbols), 1.27f, true, 14, ime::toggleSymbols);
+            View language = icon(bottom, Icon.LANGUAGE, getResources().getString(R.string.switch_language), 1, true, false,
                     ime::switchLanguage);
             language.setOnLongClickListener(view -> {
                 ime.showSystemKeyboards();
                 return true;
             });
-            label(bottom, ",", "Запятая", 0.8f, false, 21, () -> ime.type(","));
-            label(bottom, russian ? "Русский" : "English", "Пробел", 3.8f, false, 14,
+            label(bottom, ",", getResources().getString(R.string.comma), 0.8f, false, 21, () -> ime.type(","));
+            label(bottom, russian ? "Русский" : "English", getResources().getString(R.string.space), 3.8f, false, 14,
                     () -> ime.type(" "));
-            label(bottom, ".", "Точка", 0.8f, false, 21, () -> ime.type("."));
+            label(bottom, ".", getResources().getString(R.string.period), 0.8f, false, 21, () -> ime.type("."));
         }
         icon(bottom, enter, enterLabel, 1.45f, false, true, ime::enter);
     }
@@ -315,10 +315,10 @@ final class KeyboardView extends LinearLayout {
 
         List<String> entries = ime.clipboardEntries();
         LinearLayout actions = row(panel, 42);
-        label(actions, "Вставить из буфера", "Вставить из системного буфера", 2, true, 14,
+        label(actions, getResources().getString(R.string.paste), getResources().getString(R.string.paste_from_system_clipboard), 2, true, 14,
                 ime::pasteSystemClipboard);
         if (!entries.isEmpty()) {
-            label(actions, "Очистить", "Очистить историю буфера", 1, true, 14, ime::clearClipHistory);
+            label(actions, getResources().getString(R.string.clear), getResources().getString(R.string.clear_clipboard_history), 1, true, 14, ime::clearClipHistory);
         }
 
         ScrollView scroll = new ScrollView(getContext());
@@ -328,7 +328,7 @@ final class KeyboardView extends LinearLayout {
         scroll.addView(list);
         if (entries.isEmpty()) {
             TextView empty = new TextView(getContext());
-            empty.setText("История буфера пуста");
+            empty.setText(getResources().getString(R.string.clipboard_history_is_empty));
             empty.setTextColor(colors.muted);
             empty.setGravity(Gravity.CENTER);
             list.addView(empty, new LayoutParams(LayoutParams.MATCH_PARENT, dp(48)));

@@ -5,11 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Новый тег версии, например v1.9-rc.3'
+        description: 'New version tag, e.g. v1.9-rc.4'
         required: true
         type: string
       apk_blob:
-        description: 'Git blob SHA подписанного APK (без секрета)'
+        description: 'Git blob SHA of a signed APK (optional, skips signing)'
         required: false
         type: string
 
@@ -61,7 +61,7 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
             [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
           fi
-          notes="Android 8.0+. Постоянная подпись Frost Keys с версии 1.9 RC 3."
+          notes="Android 8.0+. Uses the same signing key as Frost Keys 1.9 RC 3."
           if gh release view "$TAG" >/dev/null 2>&1; then
             [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]
             gh release upload "$TAG" FrostKeys.apk

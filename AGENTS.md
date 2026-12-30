@@ -1,10 +1,12 @@
-# FrostKeys
+# Frost Keys
 
-После каждой завершённой доработки приложения публикуй APK в GitHub Releases репозитория IGORDOR/FrostKeys без дополнительного запроса, если пользователь не указал иное.
+After each completed app change, publish an APK to IGORDOR/FrostKeys on GitHub Releases without asking again unless the user specifies otherwise.
 
-- Проверь изменения, увеличь versionCode и согласуй versionName с новым тегом.
-- Отправь изменения в main и запусти release.yml с новым тегом версии. Для отладочных сборок используй предварительные выпуски.
-- Дождись завершения GitHub Actions, проверь наличие FrostKeys.apk и сравни подпись с предыдущим выпуском.
-- Опиши изменения и совместимость обновления по-русски в релизе. Дай пользователю ссылки на релиз и APK. При сбое сообщи, что осталось неопубликованным.
+- Test the changes, increment versionCode, and match versionName to the new tag without the leading v.
+- Push to main and run release.yml with the new tag. Mark debug builds as prereleases.
+- Wait for GitHub Actions to finish, check that FrostKeys.apk is attached, and compare its signing certificate with the previous release.
+- Write release notes and upgrade instructions in English. Send the user links to the release and APK. If anything fails, report what remains unpublished.
 
-С v1.9-rc.3 используй только постоянную подпись, проверяемую scripts/verify-apk.sh. Не меняй ключ и отпечаток при ошибках доступа. Не публикуй секреты. Если секрет FROSTKEYS_SIGNING недоступен в Actions, собери assembleRelease, передай содержимое /workspace/FrostKeys-signing/FROSTKEYS_SIGNING.txt через переменную окружения FROSTKEYS_SIGNING только в scripts/sign-apk.sh с путём выходного APK. Проверь APK через scripts/verify-apk.sh с путём и тегом. Загрузи только подписанный APK как Git blob и передай его SHA в apk_blob при запуске release.yml.
+From v1.9-rc.3 onward, use only the signing key pinned in scripts/verify-apk.sh. Never change the key or fingerprint to resolve access errors. Keep secrets private.
+
+If Actions cannot access FROSTKEYS_SIGNING, build with assembleRelease. Pass the contents of /workspace/FrostKeys-signing/FROSTKEYS_SIGNING.txt as the FROSTKEYS_SIGNING environment variable only to scripts/sign-apk.sh with the output APK path. Run scripts/verify-apk.sh with the APK path and tag. Upload only the signed APK as a Git blob and pass its SHA as apk_blob when running release.yml.

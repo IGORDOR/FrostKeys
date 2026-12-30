@@ -479,13 +479,13 @@ public final class FrostInputService extends InputMethodService {
             return editor.actionLabel.toString();
         }
         return switch (action()) {
-            case EditorInfo.IME_ACTION_SEARCH -> "Поиск";
-            case EditorInfo.IME_ACTION_DONE -> "Готово";
-            case EditorInfo.IME_ACTION_GO -> "Перейти";
-            case EditorInfo.IME_ACTION_NEXT -> "Далее";
-            case EditorInfo.IME_ACTION_PREVIOUS -> "Назад";
-            case EditorInfo.IME_ACTION_SEND -> "Отправить";
-            default -> "Новая строка";
+            case EditorInfo.IME_ACTION_SEARCH -> getResources().getString(R.string.search);
+            case EditorInfo.IME_ACTION_DONE -> getResources().getString(R.string.done);
+            case EditorInfo.IME_ACTION_GO -> getResources().getString(R.string.go);
+            case EditorInfo.IME_ACTION_NEXT -> getResources().getString(R.string.next);
+            case EditorInfo.IME_ACTION_PREVIOUS -> getResources().getString(R.string.previous);
+            case EditorInfo.IME_ACTION_SEND -> getResources().getString(R.string.send);
+            default -> getResources().getString(R.string.new_line);
         };
     }
 
