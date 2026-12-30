@@ -3,3 +3,8 @@
 build/
 local.properties
 *.iml
+
+*.p12
+*.jks
+*.keystore
+FROSTKEYS_SIGNING.txt
