@@ -120,7 +120,7 @@ final class KeyboardView extends LinearLayout {
     }
 
     private void openSettings() {
-        if (!ValueAnimator.areAnimatorsEnabled()) {
+        if (currentPanel != Panel.KEYS || !ValueAnimator.areAnimatorsEnabled()) {
             ime.openSettings();
             return;
         }
@@ -150,9 +150,10 @@ final class KeyboardView extends LinearLayout {
                 enter, enterLabel, motion);
         if (!transition) return;
 
+        boolean slideToolbar = previous == Panel.KEYS || currentPanel == Panel.KEYS;
         int direction = currentPanel == Panel.KEYS ? -1 : 1;
         // The detached bar is visual only. New controls handle taps immediately.
-        if (old != null && old.getWidth() > 0) {
+        if (slideToolbar && old != null && old.getWidth() > 0) {
             outgoingToolbar = old;
             getOverlay().add(old);
             old.animate().translationX(direction * getWidth()).alpha(0f).setDuration(210)
@@ -164,6 +165,7 @@ final class KeyboardView extends LinearLayout {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             if (child == toolbar) {
+                if (!slideToolbar) continue;
                 child.setTranslationX(-direction * getWidth());
                 child.setAlpha(0f);
                 child.animate().translationX(0).alpha(1f).setDuration(210)
