@@ -30,8 +30,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 public final class FrostInputService extends InputMethodService {
-    private static final String[] ENGLISH = {"qwertyuiop", "asdfghjkl", "zxcvbnm!?"};
-    private static final String[] RUSSIAN = {"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю!?"};
+    private static final String[] ENGLISH = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+    private static final String[] RUSSIAN = {"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"};
     private static final String[][] SYMBOLS = {
         {"1234567890", "@#$%&-+()", "/:;'\"!?"},
         {"~`|•√π÷×¶∆", "£¢€¥^°={}", "_©®™[]\\"}
@@ -236,16 +236,16 @@ public final class FrostInputService extends InputMethodService {
     }
 
     private void drawKeys() {
-        drawKeys(false);
+        drawKeys(KeyboardView.Motion.NONE);
     }
 
-    private void drawKeys(boolean animateLayout) {
+    private void drawKeys(KeyboardView.Motion motion) {
         if (keyboard == null || colors == null) return;
         String[] rows = numberPad ? DIAL_PAD : symbols ? SYMBOLS[symbolPage]
                 : russian ? RUSSIAN : ENGLISH;
         boolean uppercase = !symbols && !numberPad && (shifted || capsLock);
         keyboard.render(colors, rows, russian, uppercase, capsLock, symbols, numberPad,
-                phonePad, symbolPage, actionIcon(), actionLabel(), animateLayout);
+                phonePad, symbolPage, actionIcon(), actionLabel(), motion);
         scheduleSuggestions();
     }
 
@@ -567,7 +567,7 @@ public final class FrostInputService extends InputMethodService {
                 lastShift = now;
             }
         }
-        drawKeys(symbols);
+        drawKeys(symbols ? KeyboardView.Motion.SYMBOLS : KeyboardView.Motion.SHIFT);
         if (previousCapsLock != capsLock) refreshSuggestionsImmediately();
     }
 
@@ -576,13 +576,13 @@ public final class FrostInputService extends InputMethodService {
         symbolPage = 0;
         symbolBeforeSpace = false;
         if (!capsLock) updateShiftFromEditor();
-        drawKeys(true);
+        drawKeys(KeyboardView.Motion.SYMBOLS);
     }
 
     void switchLanguage() {
         russian = !russian;
         settings.edit().putBoolean("russian", russian).apply();
-        drawKeys();
+        drawKeys(KeyboardView.Motion.LANGUAGE);
         refreshSuggestionsImmediately();
     }
 

@@ -30,6 +30,7 @@ import android.widget.TextView;
 import java.util.List;
 
 final class KeyboardView extends LinearLayout {
+    enum Motion { NONE, SYMBOLS, SHIFT, LANGUAGE }
     enum Icon {LEFT, RIGHT, DOWN, SETTINGS, CLIPBOARD, LANGUAGE, SHIFT, CAPS, DELETE, SEARCH, CHECK, ENTER}
 
     private static final PathInterpolator PRESS_EASING = new PathInterpolator(0.15f, 0.65f, 0.3f, 1f);
@@ -100,7 +101,7 @@ final class KeyboardView extends LinearLayout {
 
     void render(FrostColors palette, String[] rows, boolean russian, boolean uppercase,
             boolean caps, boolean symbols, boolean numeric, boolean phone, int page, Icon enter,
-            String enterLabel, boolean animateLayout) {
+            String enterLabel, Motion motion) {
         boolean clipboardOpen = ime.isClipboardOpen();
         boolean showSuggestions = !clipboardOpen && ime.hasSuggestionStrip();
         boolean vibration = ime.isKeyVibrationEnabled();
@@ -153,14 +154,20 @@ final class KeyboardView extends LinearLayout {
                     new LayoutParams(LayoutParams.MATCH_PARENT, dp(compact ? 30 : 36)));
         }
 
-        boolean transition = animateLayout && ValueAnimator.areAnimatorsEnabled() && isShown();
+        if (!ValueAnimator.areAnimatorsEnabled() || !isShown()) motion = Motion.NONE;
         for (int i = 0; i < rows.length; i++) {
             LinearLayout letters = row(keyHeight);
-            if (transition) {
+            if (motion == Motion.SYMBOLS) {
                 // Animate only the new rows so taps work immediately and the toolbar stays still.
                 letters.setAlpha(0.35f);
                 letters.setTranslationY(dp(7) * (symbols && page == 0 ? 1 : -1));
                 letters.animate().alpha(1f).translationY(0f).setDuration(160)
+                        .setInterpolator(RELEASE_EASING).start();
+            }
+            if (motion == Motion.LANGUAGE && !symbols && !numeric) {
+                letters.setAlpha(0.45f);
+                letters.setTranslationX(dp(10) * (russian ? -1 : 1));
+                letters.animate().alpha(1f).translationX(0f).setDuration(170)
                         .setInterpolator(RELEASE_EASING).start();
             }
             if (!numeric && i == 2) {
@@ -181,7 +188,8 @@ final class KeyboardView extends LinearLayout {
             }
             for (int j = 0; j < values.length(); j++) {
                 String value = ime.keyLabel(String.valueOf(values.charAt(j)), uppercase);
-                View key = label(letters, value, value, 1, false, 21, () -> ime.type(value));
+                TextView key = label(letters, value, value, 1, false, 21, () -> ime.type(value));
+                if (motion == Motion.SHIFT) fadeLabel(key);
                 if (values.charAt(j) == 'е') {
                     String alternate = ime.keyLabel("ё", uppercase);
                     AlternateGesture gesture = new AlternateGesture(alternate);
@@ -221,11 +229,23 @@ final class KeyboardView extends LinearLayout {
                 return true;
             });
             label(bottom, ",", getResources().getString(R.string.comma), 0.8f, false, 21, () -> ime.type(","));
-            label(bottom, russian ? "Русский" : "English", getResources().getString(R.string.space), 3.8f, false, 14,
+            TextView space = label(bottom, russian ? "Русский" : "English", getResources().getString(R.string.space), 3.8f, false, 14,
                     () -> ime.type(" "));
+            if (motion == Motion.LANGUAGE) fadeLabel(space);
             label(bottom, ".", getResources().getString(R.string.period), 0.8f, false, 21, () -> ime.type("."));
         }
         icon(bottom, enter, enterLabel, 1.45f, false, true, ime::enter);
+    }
+
+    private static void fadeLabel(TextView key) {
+        // Leave the key surface and press animation untouched.
+        int ink = key.getCurrentTextColor();
+        int start = FrostColors.withAlpha(ink, 65);
+        key.setTextColor(start);
+        ObjectAnimator fade = ObjectAnimator.ofArgb(key, "textColor", start, ink);
+        fade.setDuration(140);
+        fade.setInterpolator(RELEASE_EASING);
+        fade.start();
     }
 
     private LinearLayout row(int height) {
