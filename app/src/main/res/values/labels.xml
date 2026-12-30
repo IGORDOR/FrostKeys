@@ -62,4 +62,20 @@
     <string name="voice_processing">Recognizing speech…</string>
     <string name="voice_network">Check your internet connection and try again.</string>
     <string name="voice_silence">No speech recognized. Try again.</string>
+    <string name="appearance">Appearance</string>
+    <string name="color_theme">Color scheme</string>
+    <string name="sound_settings">Sound and vibration</string>
+    <string name="key_sound">Keypress sound</string>
+    <string name="accessibility">Accessibility</string>
+    <string name="disable_motion">Disable keyboard animations</string>
+    <string name="about">About</string>
+    <string name="about_details">Russian and English keyboard with offline suggestions. Voice typing uses your Android speech service, which may process audio online.</string>
+    <string-array name="palette_names">
+        <item>Material You</item>
+        <item>Ocean</item>
+        <item>Forest</item>
+        <item>Violet</item>
+        <item>Rose</item>
+        <item>Amber</item>
+    </string-array>
 </resources>

@@ -5,7 +5,7 @@ Frost Keys is a Russian and English keyboard for Android 8.0 and later. It offer
 ## Get started
 
 1. Download `FrostKeys.apk` from [Releases](https://github.com/IGORDOR/FrostKeys/releases), install it, and open Frost Keys.
-2. Tap **Enable in Android** and turn on Frost Keys in the system keyboard list.
+2. Open **Setup**, tap **Enable in Android** and turn on Frost Keys in the system keyboard list.
 3. Return to the app, tap **Select Frost Keys**, and try the **Typing test** field.
 
 The interface follows your device language. Russian devices use Russian labels. Other devices use English. You can switch typing languages independently.
@@ -24,7 +24,7 @@ The interface follows your device language. Russian devices use Russian labels. 
 
 On Android 13 and later, enable themed icons in a compatible launcher to match the Frost Keys icon to your Material You palette.
 
-The keyboard uses a soft wash of blurred color. When Android disables background blur, the panel becomes opaque. Under **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Turn on key vibration under **Haptic feedback**.
+The keyboard uses a soft wash of blurred color. When Android disables background blur, the panel becomes opaque. Under **Appearance**, choose Material You or one of five accent colors. In **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Choose key sounds and vibration independently under **Sound and vibration**. Key sounds are off by default. Open **Accessibility** to disable keyboard animations. **About** shows the installed version and a link to this project.
 
 ## Build a debug APK
 

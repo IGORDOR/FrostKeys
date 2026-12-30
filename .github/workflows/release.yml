@@ -54,19 +54,21 @@ jobs:
           [[ "$(git hash-object FrostKeys.apk)" == "$BLOB" ]]
       - name: Verify signing certificate and version
         run: bash scripts/verify-apk.sh FrostKeys.apk "$TAG"
-      - name: Publish prerelease
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
             [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
           fi
+          prerelease=false
+          if [[ "$TAG" == *-* ]]; then prerelease=true; fi
           notes="Android 8.0+. Uses the same signing key as Frost Keys 1.9 RC 3."
           if gh release view "$TAG" >/dev/null 2>&1; then
             [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]
             gh release upload "$TAG" FrostKeys.apk
-            gh release edit "$TAG" --target "$GITHUB_SHA" --notes "$notes" --prerelease --draft=false
+            gh release edit "$TAG" --target "$GITHUB_SHA" --notes "$notes" --prerelease="$prerelease" --draft=false
           else
-            gh release create "$TAG" FrostKeys.apk --target "$GITHUB_SHA" --title "Frost Keys $TAG" --notes "$notes" --prerelease
+            gh release create "$TAG" FrostKeys.apk --target "$GITHUB_SHA" --title "Frost Keys $TAG" --notes "$notes" --prerelease="$prerelease"
           fi
           gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx FrostKeys.apk

@@ -26,6 +26,14 @@ import android.widget.TextView;
 
 public final class SetupActivity extends Activity {
     private FrostColors colors;
+    private String expanded;
+    private TextView activeHeader;
+    private LinearLayout activeBody;
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("expanded", expanded);
+    }
     private InputMethodManager keyboardManager;
     private TextView status;
     private TextView enableButton;
@@ -33,10 +41,12 @@ public final class SetupActivity extends Activity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        expanded = savedInstanceState == null ? null : savedInstanceState.getString("expanded");
         colors = new FrostColors(this);
         keyboardManager = getSystemService(InputMethodManager.class);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setId(android.R.id.list);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         scroll.setBackgroundColor(colors.surface);
@@ -73,14 +83,17 @@ public final class SetupActivity extends Activity {
         statusParams.topMargin = dp(15);
         hero.addView(status, statusParams);
 
-        LinearLayout setup = section(page, getResources().getString(R.string.setup));
+        LinearLayout setup = category(page, R.string.setup);
         enableButton = button(getResources().getString(R.string.enable_in_android), false, view ->
                 startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         pickerButton = button(getResources().getString(R.string.select_frost_keys), true, view -> keyboardManager.showInputMethodPicker());
         add(setup, enableButton, 11);
         add(setup, pickerButton, 8);
 
-        LinearLayout keys = section(page, getResources().getString(R.string.key_size));
+        LinearLayout keys = category(page, R.string.appearance);
+        add(keys, text(getString(R.string.color_theme), 16, colors.text, true), 12);
+        addPalettes(keys);
+        add(keys, text(getString(R.string.key_size), 16, colors.text, true), 18);
         Runnable width = addSlider(keys, getResources().getString(R.string.key_width), "keys_width", 0, 8, 4, "/8");
         Runnable height = addSlider(keys, getResources().getString(R.string.row_height), "keys_height", 85, 125, 100, "%");
         Runnable gap = addSlider(keys, getResources().getString(R.string.row_spacing), "keys_gap", 0, 10, 6, " dp");
@@ -92,10 +105,29 @@ public final class SetupActivity extends Activity {
             }
         }), 8);
 
-        LinearLayout feedback = section(page, getResources().getString(R.string.haptic_feedback));
+        LinearLayout feedback = category(page, R.string.sound_settings);
+        add(feedback, preferenceSwitch(getString(R.string.key_sound), "key_sound", false), 2);
         add(feedback, preferenceSwitch(getResources().getString(R.string.vibrate_on_keypress), "key_vibration", false), 2);
 
-        LinearLayout practice = section(page, getResources().getString(R.string.typing_test));
+        LinearLayout access = category(page, R.string.accessibility);
+        add(access, preferenceSwitch(getString(R.string.disable_motion), "disable_motion", false), 2);
+        LinearLayout about = category(page, R.string.about);
+        try {
+            String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            add(about, text("Frost Keys " + version, 17, colors.text, true), 12);
+        } catch (android.content.pm.PackageManager.NameNotFoundException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+        add(about, text(getString(R.string.about_details), 15, colors.muted, false), 8);
+        add(about, button("GitHub", false, v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/IGORDOR/FrostKeys")));
+            } catch (android.content.ActivityNotFoundException ignored) {
+                android.widget.Toast.makeText(this, "github.com/IGORDOR/FrostKeys", android.widget.Toast.LENGTH_LONG).show();
+            }
+        }), 12);
+
+        LinearLayout practice = category(page, R.string.typing_test);
         EditText field = new EditText(this);
         field.setTextColor(colors.text);
         field.setHintTextColor(colors.muted);
@@ -231,15 +263,75 @@ public final class SetupActivity extends Activity {
         return control;
     }
 
-    private LinearLayout section(LinearLayout page, String title) {
+    private LinearLayout category(LinearLayout page, int title) {
+        String id = getResources().getResourceEntryName(title);
         LinearLayout card = column();
-        card.setPadding(dp(17), dp(14), dp(17), dp(16));
-        card.setBackground(FrostColors.shape(this, colors.raised, 24));
-        add(page, card, 12);
-        TextView heading = text(title, 18, colors.text, true);
-        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
-        add(card, heading, 0);
-        return card;
+        card.setBackground(FrostColors.shape(this, colors.raised, 22));
+        add(page, card, 10);
+        TextView header = text(getString(title), 17, colors.text, true);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(18), dp(12), dp(18), dp(12));
+        header.setMinHeight(dp(58));
+        header.setFocusable(true);
+        header.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(colors.muted));
+        add(card, header, 0);
+        LinearLayout body = column();
+        body.setPadding(dp(17), 0, dp(17), dp(16));
+        add(card, body, 0);
+        body.setVisibility(View.GONE);
+        header.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0);
+        header.setOnClickListener(v -> {
+            boolean open = activeHeader != header;
+            if (activeHeader != null) {
+                activeHeader.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0);
+                activeBody.setVisibility(View.GONE);
+            }
+            activeHeader = open ? header : null;
+            activeBody = open ? body : null;
+            expanded = open ? id : null;
+            if (open) {
+                header.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_up_float, 0);
+                body.setVisibility(View.VISIBLE);
+            }
+        });
+        if (id.equals(expanded) || (expanded == null && title == R.string.setup
+                && !isSelected(new ComponentName(this, FrostInputService.class)))) {
+            header.callOnClick();
+        }
+        return body;
+    }
+
+    private void addPalettes(LinearLayout parent) {
+        String[] names = getResources().getStringArray(R.array.palette_names);
+        for (FrostColors.Palette option : FrostColors.Palette.values()) {
+            boolean selected = colors.palette == option;
+            android.widget.RadioButton item = new android.widget.RadioButton(this);
+            item.setChecked(selected);
+            item.setText(names[option.ordinal()]);
+            item.setTextColor(colors.text);
+            item.setTextSize(15);
+            item.setMinHeight(dp(48));
+            item.setPaddingRelative(dp(8), 0, dp(12), 0);
+            item.setButtonTintList(android.content.res.ColorStateList.valueOf(colors.primary));
+            if (selected) item.setBackground(FrostColors.shape(this, colors.accent, 16));
+            android.graphics.drawable.Drawable swatch;
+            if (option == FrostColors.Palette.SYSTEM) {
+                swatch = getDrawable(R.drawable.ic_android).mutate();
+                swatch.setTint(colors.dark ? 0xff77e3ae : 0xff126442);
+            } else {
+                GradientDrawable dot = FrostColors.shape(this, option.color, 14);
+                dot.setSize(dp(26), dp(26));
+                dot.setStroke(dp(1), colors.outline);
+                swatch = dot;
+            }
+            item.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, swatch, null);
+            item.setOnClickListener(v -> {
+                if (selected) return;
+                getSharedPreferences("settings", MODE_PRIVATE).edit().putString("palette", option.name()).apply();
+                recreate();
+            });
+            add(parent, item, 3);
+        }
     }
 
     private TextView button(String title, boolean filled, View.OnClickListener action) {

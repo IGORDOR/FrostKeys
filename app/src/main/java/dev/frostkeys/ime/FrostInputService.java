@@ -50,7 +50,13 @@ public final class FrostInputService extends InputMethodService {
 
     private SharedPreferences settings;
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
-        if (isInputViewShown() && key != null && key.startsWith("keys_")) {
+        if ("palette".equals(key) || "disable_motion".equals(key)) {
+            colors = new FrostColors(this);
+            if (isInputViewShown()) {
+                updateGlass();
+                drawKeys();
+            }
+        } else if (isInputViewShown() && key != null && key.startsWith("keys_")) {
             drawKeys();
         }
     };
@@ -591,6 +597,14 @@ public final class FrostInputService extends InputMethodService {
             this.prefix = prefix;
             this.atEnd = atEnd;
             this.cursor = cursor;
+        }
+    }
+
+    void playKeySound() {
+        if (!settings.getBoolean("key_sound", false)) return;
+        android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
+        if (audio != null && audio.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL) {
+            audio.playSoundEffect(android.media.AudioManager.FX_KEYPRESS_STANDARD, 0.35f);
         }
     }
 

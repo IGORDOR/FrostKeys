@@ -62,4 +62,20 @@
     <string name="voice_processing">Распознаю речь…</string>
     <string name="voice_network">Проверьте подключение к интернету и повторите попытку.</string>
     <string name="voice_silence">Речь не распознана. Попробуйте ещё раз.</string>
+    <string name="appearance">Внешний вид</string>
+    <string name="color_theme">Цветовая схема</string>
+    <string name="sound_settings">Звуки и вибрация</string>
+    <string name="key_sound">Звук клавиш</string>
+    <string name="accessibility">Специальные возможности</string>
+    <string name="disable_motion">Отключить анимации клавиатуры</string>
+    <string name="about">О приложении</string>
+    <string name="about_details">Русская и английская клавиатура с офлайн-подсказками. Системная служба распознавания речи может обрабатывать голос через интернет.</string>
+    <string-array name="palette_names">
+        <item>Material You</item>
+        <item>Океан</item>
+        <item>Лес</item>
+        <item>Фиолетовый</item>
+        <item>Роза</item>
+        <item>Янтарь</item>
+    </string-array>
 </resources>

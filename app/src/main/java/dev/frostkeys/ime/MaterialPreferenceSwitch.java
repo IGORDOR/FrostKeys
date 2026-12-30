@@ -52,7 +52,7 @@ final class MaterialPreferenceSwitch extends CompoundButton {
 
         if (motion != null) motion.cancel();
         float target = isChecked() ? 1f : 0f;
-        if (!isAttachedToWindow() || !isLaidOut() || !ValueAnimator.areAnimatorsEnabled()) {
+        if (!isAttachedToWindow() || !isLaidOut() || !FrostColors.animations(getContext())) {
             checkedFraction = target;
             invalidate();
             return;

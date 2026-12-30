@@ -120,7 +120,7 @@ final class KeyboardView extends LinearLayout {
     }
 
     private void openSettings() {
-        if (currentPanel != Panel.KEYS || !ValueAnimator.areAnimatorsEnabled()) {
+        if (currentPanel != Panel.KEYS || !FrostColors.animations(getContext())) {
             ime.openSettings();
             return;
         }
@@ -141,7 +141,7 @@ final class KeyboardView extends LinearLayout {
         currentPanel = ime.voiceStatus() != 0 ? Panel.VOICE : ime.isEmojiOpen() ? Panel.EMOJI
                 : ime.isClipboardOpen() ? Panel.CLIPBOARD : Panel.KEYS;
         boolean transition = previous != null && previous != currentPanel
-                && isShown() && ValueAnimator.areAnimatorsEnabled();
+                && isShown() && FrostColors.animations(getContext());
         LinearLayout old = toolbar;
         if (old != null) old.animate().cancel();
         toolbar = null;
@@ -252,7 +252,7 @@ final class KeyboardView extends LinearLayout {
                     new LayoutParams(LayoutParams.MATCH_PARENT, dp(compact ? 30 : 36)));
         }
 
-        if (!ValueAnimator.areAnimatorsEnabled() || !isShown()) motion = Motion.NONE;
+        if (!FrostColors.animations(getContext()) || !isShown()) motion = Motion.NONE;
         List<KeyLabel> rising = motion == Motion.SHIFT ? new ArrayList<>() : null;
         for (int i = 0; i < rows.length; i++) {
             LinearLayout letters = row(keyHeight);
@@ -345,7 +345,7 @@ final class KeyboardView extends LinearLayout {
         IconView mic = new IconView(Icon.MIC, colors.primary);
         mic.setBackground(FrostColors.shape(getContext(), colors.accent, 28));
         panel.addView(mic, new LayoutParams(dp(56), dp(56)));
-        if (ValueAnimator.areAnimatorsEnabled()) {
+        if (FrostColors.animations(getContext())) {
             ObjectAnimator pulse = ObjectAnimator.ofPropertyValuesHolder(mic,
                     PropertyValuesHolder.ofFloat(View.SCALE_X, 0.88f, 1.08f),
                     PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.88f, 1.08f));
@@ -403,7 +403,9 @@ final class KeyboardView extends LinearLayout {
                 return cell;
             }
         });
+        grid.setSoundEffectsEnabled(false);
         grid.setOnItemClickListener((parent, cell, position, id) -> {
+            ime.playKeySound();
             if (keyVibration) cell.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             ime.type(EMOJI[position]);
         });
@@ -454,7 +456,7 @@ final class KeyboardView extends LinearLayout {
         suggestionRow = new LinearLayout(getContext());
         suggestionRow.setOrientation(HORIZONTAL);
         suggestionRow.setGravity(Gravity.CENTER_VERTICAL);
-        suggestionRow.setLayoutTransition(suggestionMotion());
+        if (FrostColors.animations(getContext())) suggestionRow.setLayoutTransition(suggestionMotion());
         suggestionsScroll.addView(suggestionRow, new HorizontalScrollView.LayoutParams(
                 LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
     }
@@ -574,13 +576,16 @@ final class KeyboardView extends LinearLayout {
             choice.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         } else {
             choice.setFocusable(true);
+            choice.setSoundEffectsEnabled(false);
             choice.setOnClickListener(view -> {
                 dismissAlternate();
+                ime.playKeySound();
                 ime.type(value);
             });
         }
 
         alternatePopup = new PopupWindow(choice, width, height, false);
+        if (!FrostColors.animations(getContext())) alternatePopup.setAnimationStyle(0);
         alternatePopup.setBackgroundDrawable(FrostColors.shape(getContext(), colors.accent, 16));
         alternatePopup.setTouchable(!drag);
         alternatePopup.setOutsideTouchable(!drag);
@@ -646,7 +651,10 @@ final class KeyboardView extends LinearLayout {
             choice = null;
             pointerId = -1;
             dismissAlternate();
-            if (released && overChoice) ime.type(value);
+            if (released && overChoice) {
+                ime.playKeySound();
+                ime.type(value);
+            }
             return true;
         }
 
@@ -754,11 +762,13 @@ final class KeyboardView extends LinearLayout {
         key.setBackground(weight > 0 && row.getParent() == this
                 ? colors.glassKey(getContext(), fill, ink, radius)
                 : FrostColors.ripple(getContext(), fill, ink, radius, 64));
-        key.setStateListAnimator(keyPressMotion());
+        if (FrostColors.animations(getContext())) key.setStateListAnimator(keyPressMotion());
+        key.setSoundEffectsEnabled(false);
         key.setContentDescription(description);
         key.setFocusable(true);
         key.setHapticFeedbackEnabled(keyVibration);
         key.setOnClickListener(view -> {
+            ime.playKeySound();
             if (keyVibration) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             action.run();
         });
