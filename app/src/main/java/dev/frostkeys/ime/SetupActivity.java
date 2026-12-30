@@ -88,7 +88,20 @@ public final class SetupActivity extends Activity {
                 ? "Размытие дополняет прозрачный фон на поддерживаемых устройствах."
                 : "Используется прозрачный фон. Системное размытие доступно с Android 12.",
                 13, colors.muted, false), 0);
-        addTransparencyControl(appearance);
+        addSlider(appearance, "Прозрачность фона", FrostColors.TRANSPARENCY_PREF,
+                0, 100, FrostColors.DEFAULT_TRANSPARENCY, "%");
+
+        LinearLayout keys = section(page, "Размеры клавиш");
+        Runnable width = addSlider(keys, "Ширина клавиш", "keys_width", 0, 8, 4, "/8");
+        Runnable height = addSlider(keys, "Высота ряда", "keys_height", 85, 125, 100, "%");
+        Runnable gap = addSlider(keys, "Расстояние между рядами", "keys_gap", 0, 10, 6, " dp");
+        Runnable font = addSlider(keys, "Размер букв и цифр", "keys_font", 15, 27, 21, " sp");
+        Runnable corners = addSlider(keys, "Скругление углов", "keys_corners", 0, 180, 100, "%");
+        add(keys, button("Сбросить размеры", false, view -> {
+            for (Runnable reset : new Runnable[]{width, height, gap, font, corners}) {
+                reset.run();
+            }
+        }), 8);
 
         LinearLayout feedback = section(page, "Тактильный отклик");
         add(feedback, preferenceSwitch("Вибрация клавиш", "key_vibration", false), 2);
@@ -187,23 +200,24 @@ public final class SetupActivity extends Activity {
         }
     }
 
-    private void addTransparencyControl(LinearLayout appearance) {
+    private Runnable addSlider(LinearLayout appearance, String title, String key,
+            int min, int max, int initial, String unit) {
         var preferences = getSharedPreferences("settings", MODE_PRIVATE);
         TextView value = text("", 15, colors.text, true);
         SeekBar slider = new SeekBar(this);
-        slider.setMax(100);
-        slider.setProgress(preferences.getInt(FrostColors.TRANSPARENCY_PREF,
-                FrostColors.DEFAULT_TRANSPARENCY));
+        slider.setMin(min);
+        slider.setMax(max);
+        slider.setProgress(preferences.getInt(key, initial));
         slider.setMinHeight(dp(44));
-        slider.setContentDescription("Прозрачность фона");
+        slider.setContentDescription(title);
         slider.setThumbTintList(ColorStateList.valueOf(colors.primary));
         slider.setProgressTintList(ColorStateList.valueOf(colors.primary));
         slider.setProgressBackgroundTintList(ColorStateList.valueOf(colors.outline));
-        value.setText("Прозрачность фона · " + slider.getProgress() + "%");
+        value.setText(title + " · " + slider.getProgress() + unit);
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                value.setText("Прозрачность фона · " + progress + "%");
-                if (fromUser) preferences.edit().putInt(FrostColors.TRANSPARENCY_PREF, progress).apply();
+                value.setText(title + " · " + progress + unit);
+                if (fromUser) preferences.edit().putInt(key, progress).apply();
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -212,6 +226,10 @@ public final class SetupActivity extends Activity {
         });
         add(appearance, value, 14);
         add(appearance, slider, 1);
+        return () -> {
+            preferences.edit().remove(key).apply();
+            slider.setProgress(initial);
+        };
     }
 
     private MaterialPreferenceSwitch preferenceSwitch(String title, String key, boolean defaultValue) {

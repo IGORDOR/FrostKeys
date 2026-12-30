@@ -45,6 +45,8 @@ public final class FrostInputService extends InputMethodService {
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
         if (isInputViewShown() && (FrostColors.TRANSPARENCY_PREF.equals(key) || "blur".equals(key))) {
             updateGlass();
+        } else if (isInputViewShown() && key != null && key.startsWith("keys_")) {
+            drawKeys();
         }
     };
     private WindowManager windowManager;

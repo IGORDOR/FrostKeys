@@ -37,6 +37,8 @@ final class KeyboardView extends LinearLayout {
     private final FrostInputService ime;
     private FrostColors colors;
     private int keyHeight;
+    private int sideMargin, verticalMargin, fontSize;
+    private float cornerScale;
     private PopupWindow alternatePopup;
     private LinearLayout suggestionRow;
     private HorizontalScrollView suggestionsScroll;
@@ -116,7 +118,12 @@ final class KeyboardView extends LinearLayout {
         }
         boolean compact = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
-        keyHeight = compact ? 40 : 52;
+        var prefs = ime.getSharedPreferences("settings", 0);
+        keyHeight = Math.round((compact ? 40 : 52) * prefs.getInt("keys_height", 100) / 100f);
+        sideMargin = dp((8 - prefs.getInt("keys_width", 4)) / 2f);
+        verticalMargin = dp(prefs.getInt("keys_gap", 6) / 2f);
+        fontSize = prefs.getInt("keys_font", 21);
+        cornerScale = prefs.getInt("keys_corners", 100) / 100f;
 
         LinearLayout toolbar = row(this, compact ? 35 : 42, 0);
         icon(toolbar, Icon.SETTINGS, "Настройки клавиатуры", 0, true, false, ime::openSettings);
@@ -446,12 +453,18 @@ final class KeyboardView extends LinearLayout {
             boolean tonal, int size, Runnable action) {
         TextView key = new TextView(getContext());
         key.setText(text);
-        key.setTextSize(size);
+        int sp = size == 21 ? fontSize : size;
+        key.setTextSize(sp);
+        key.setSingleLine();
+        if (row.getParent() == this) {
+            key.setHorizontallyScrolling(false);
+            key.setAutoSizeTextTypeUniformWithConfiguration(8, sp, 1,
+                    android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
         key.setTextColor(tonal ? colors.onAccent : colors.text);
         key.setTypeface(Typeface.create(size < 18 ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         key.setGravity(Gravity.CENTER);
         key.setIncludeFontPadding(false);
-        key.setSingleLine();
         if (text.equals("Русский") || text.equals("English")) {
             key.setTextColor(colors.muted);
         }
@@ -478,7 +491,12 @@ final class KeyboardView extends LinearLayout {
             int ink, int radius, Runnable action) {
         LayoutParams params = new LayoutParams(weight == 0 ? dp(43) : 0,
                 LayoutParams.MATCH_PARENT, weight);
-        params.setMargins(dp(2), dp(3), dp(2), dp(3));
+        if (weight == 0 || row.getParent() != this) {
+            params.setMargins(dp(2), dp(3), dp(2), dp(3));
+        } else {
+            params.setMargins(sideMargin, verticalMargin, sideMargin, verticalMargin);
+            radius = Math.round(radius * cornerScale);
+        }
         row.addView(key, params);
         key.setBackground(FrostColors.ripple(getContext(), fill, ink, radius, 64));
         key.setStateListAnimator(keyPressMotion());
