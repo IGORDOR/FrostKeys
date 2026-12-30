@@ -778,7 +778,11 @@ final class KeyboardView extends LinearLayout {
         key.setFocusable(true);
         key.setHapticFeedbackEnabled(keyVibration);
         key.setOnClickListener(view -> {
-            ime.playKeySound();
+            if (view instanceof IconView icon && icon.icon == Icon.DELETE) {
+                ime.playKeySound(android.media.AudioManager.FX_KEYPRESS_DELETE);
+            } else {
+                ime.playKeySound();
+            }
             if (keyVibration) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             action.run();
         });
@@ -820,7 +824,8 @@ final class KeyboardView extends LinearLayout {
                 @Override public void run() {
                     if (!key.isAttachedToWindow() || !key.isPressed()) return;
                     repeated = true;
-                    ime.delete();
+                    // Reuse tap feedback without sending an accessibility click on every repeat.
+                    key.callOnClick();
                     key.postDelayed(this, 55);
                 }
             };

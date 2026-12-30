@@ -609,10 +609,14 @@ public final class FrostInputService extends InputMethodService {
     }
 
     void playKeySound() {
+        playKeySound(android.media.AudioManager.FX_KEYPRESS_STANDARD);
+    }
+
+    void playKeySound(int effect) {
         if (!settings.getBoolean("key_sound", false)) return;
         android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
         if (audio != null && audio.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL) {
-            audio.playSoundEffect(android.media.AudioManager.FX_KEYPRESS_STANDARD, 0.35f);
+            audio.playSoundEffect(effect, 0.35f);
         }
     }
 
