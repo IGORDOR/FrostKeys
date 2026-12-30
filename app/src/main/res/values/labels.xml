@@ -78,4 +78,5 @@
         <item>Rose</item>
         <item>Amber</item>
     </string-array>
+    <string name="number_row">Number row</string>
 </resources>

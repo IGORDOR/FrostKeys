@@ -78,4 +78,5 @@
         <item>Роза</item>
         <item>Янтарь</item>
     </string-array>
+    <string name="number_row">Ряд с цифрами</string>
 </resources>

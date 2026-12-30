@@ -8,6 +8,10 @@ on:
         description: 'New version tag, e.g. v1.9-rc.4'
         required: true
         type: string
+      stage_update:
+        description: 'Stage a signed update on an existing release without replacing its APK'
+        type: boolean
+        default: false
       apk_blob:
         description: 'Git blob SHA of a signed APK (optional, skips signing)'
         required: false
@@ -54,7 +58,17 @@ jobs:
           [[ "$(git hash-object FrostKeys.apk)" == "$BLOB" ]]
       - name: Verify signing certificate and version
         run: bash scripts/verify-apk.sh FrostKeys.apk "$TAG"
+      - name: Stage updated APK
+        if: inputs.stage_update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          gh release view "$TAG" >/dev/null
+          mv FrostKeys.apk "FrostKeys-$GITHUB_SHA.apk"
+          gh release upload "$TAG" "FrostKeys-$GITHUB_SHA.apk"
       - name: Publish release
+        if: ${{ !inputs.stage_update }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

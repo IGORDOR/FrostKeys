@@ -207,11 +207,13 @@ final class KeyboardView extends LinearLayout {
         fontSize = prefs.getInt("keys_font", 21);
         cornerScale = prefs.getInt("keys_corners", 100) / 100f;
 
+        boolean numberRow = !numeric && !symbols && prefs.getBoolean("keys_number_row", false);
+        int digitHeight = numberRow ? Math.round(keyHeight * 0.85f) : 0;
+        int extraHeight = digitHeight + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0);
         int status = ime.voiceStatus();
         boolean emojiOpen = ime.isEmojiOpen();
         if (status != 0) {
-            int height = 4 * keyHeight + (compact ? 35 : 42)
-                    + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0);
+            int height = 4 * keyHeight + (compact ? 35 : 42) + extraHeight;
             renderVoice(status, height);
             return;
         }
@@ -231,11 +233,11 @@ final class KeyboardView extends LinearLayout {
         if (emojiOpen) {
             icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard),
                     0, true, false, () -> ime.requestHideSelf(0));
-            renderEmoji(ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0, russian);
+            renderEmoji(extraHeight, russian);
             return;
         }
         if (clipboardOpen) {
-            renderClipboard(4 * keyHeight + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0));
+            renderClipboard(4 * keyHeight + extraHeight);
             icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
             return;
         }
@@ -250,6 +252,14 @@ final class KeyboardView extends LinearLayout {
         if (symbols && ime.reservesSuggestionSpace()) {
             addView(new android.widget.Space(getContext()),
                     new LayoutParams(LayoutParams.MATCH_PARENT, dp(compact ? 30 : 36)));
+        }
+
+        if (numberRow) {
+            LinearLayout digits = row(digitHeight);
+            for (char digit : "1234567890".toCharArray()) {
+                String value = String.valueOf(digit);
+                label(digits, value, value, 1, false, 21, () -> ime.type(value));
+            }
         }
 
         if (!FrostColors.animations(getContext()) || !isShown()) motion = Motion.NONE;
