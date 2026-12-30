@@ -9,9 +9,6 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 
 final class FrostColors {
-    static final String TRANSPARENCY_PREF = "panel_transparency";
-    static final int DEFAULT_TRANSPARENCY = 45;
-
     final boolean dark;
     final int surface, raised, text, muted, outline, primary, onPrimary, accent, onAccent;
     final int panelStart, panelEnd, key;
@@ -53,13 +50,19 @@ final class FrostColors {
         return (color & 0x00ffffff) | (alpha << 24);
     }
 
-    static int panelAlpha(int defaultAlpha, int transparency) {
-        if (transparency <= DEFAULT_TRANSPARENCY) {
-            return 255 - Math.round((255 - defaultAlpha) * transparency
-                    / (float) DEFAULT_TRANSPARENCY);
-        }
-        return Math.round(defaultAlpha * (100 - transparency)
-                / (float) (100 - DEFAULT_TRANSPARENCY));
+    GradientDrawable frostedPanel(Context context, boolean blur) {
+        // Use a denser tint when Android cannot diffuse the content behind the IME.
+        int opacity = blur ? (dark ? 196 : 182) : (dark ? 240 : 234);
+        GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {
+                    withAlpha(mix(panelStart, Color.WHITE, dark ? 0.045f : 0.22f), opacity),
+                    withAlpha(surface, opacity - 12),
+                    withAlpha(panelEnd, opacity + 10)
+                });
+        panel.setStroke(Math.max(1, dp(context, 0.6f)), withAlpha(Color.WHITE, dark ? 44 : 128));
+        int radius = dp(context, 24);
+        panel.setCornerRadii(new float[] {radius, radius, radius, radius, 0, 0, 0, 0});
+        return panel;
     }
 
     static int dp(Context context, float value) {
@@ -75,13 +78,13 @@ final class FrostColors {
 
     RippleDrawable glassKey(Context context, int color, int ink, float radius) {
         int alpha = Color.alpha(color);
-        int highlight = withAlpha(mix(color, Color.WHITE, dark ? 0.12f : 0.22f),
-                Math.min(255, alpha + 24));
-        int shade = withAlpha(mix(color, panelEnd, 0.14f), alpha - 14);
+        int highlight = withAlpha(mix(color, Color.WHITE, dark ? 0.07f : 0.14f),
+                Math.min(255, alpha + 16));
+        int shade = withAlpha(mix(color, panelEnd, 0.14f), alpha - 10);
         GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {highlight, color, shade});
         face.setCornerRadius(dp(context, radius));
-        face.setStroke(Math.max(1, dp(context, 0.5f)), withAlpha(Color.WHITE, dark ? 46 : 132));
+        face.setStroke(Math.max(1, dp(context, 0.5f)), withAlpha(Color.WHITE, dark ? 32 : 104));
         return new RippleDrawable(ColorStateList.valueOf(withAlpha(ink, 64)),
                 face, shape(context, Color.WHITE, radius));
     }

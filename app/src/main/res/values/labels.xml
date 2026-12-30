@@ -37,11 +37,6 @@
     <string name="setup">Setup</string>
     <string name="enable_in_android">Enable in Android</string>
     <string name="select_frost_keys">Select Frost Keys</string>
-    <string name="appearance">Appearance</string>
-    <string name="background_blur">Background blur</string>
-    <string name="blur_adds_a_frosted_effect_to_the_tr">Blur adds a frosted effect to the translucent background on supported devices.</string>
-    <string name="the_keyboard_uses_a_translucent_back">The keyboard uses a translucent background. System blur requires Android 12 or later.</string>
-    <string name="background_transparency">Background transparency</string>
     <string name="key_size">Key size</string>
     <string name="key_width">Key width</string>
     <string name="row_height">Row height</string>

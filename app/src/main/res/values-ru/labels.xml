@@ -37,11 +37,6 @@
     <string name="setup">Подключение</string>
     <string name="enable_in_android">Включить в Android</string>
     <string name="select_frost_keys">Выбрать Frost Keys</string>
-    <string name="appearance">Оформление</string>
-    <string name="background_blur">Размытие фона</string>
-    <string name="blur_adds_a_frosted_effect_to_the_tr">Размытие дополняет прозрачный фон на поддерживаемых устройствах.</string>
-    <string name="the_keyboard_uses_a_translucent_back">Используется прозрачный фон. Системное размытие доступно с Android 12.</string>
-    <string name="background_transparency">Прозрачность фона</string>
     <string name="key_size">Размеры клавиш</string>
     <string name="key_width">Ширина клавиш</string>
     <string name="row_height">Высота ряда</string>

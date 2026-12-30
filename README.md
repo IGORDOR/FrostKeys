@@ -1,6 +1,6 @@
 # Frost Keys
 
-Frost Keys is a Russian and English keyboard for Android 8.0 and later. It offers offline word suggestions, adjustable keys, and a translucent background. The interface follows Material Design 3 and uses your system colors on Android 12 and later. Background blur requires Android 12 or later and a device that supports and allows cross-window blur.
+Frost Keys is a Russian and English keyboard for Android 8.0 and later. It offers offline word suggestions, adjustable keys, and a frosted glass background. The interface follows Material Design 3 and uses your system colors on Android 12 and later. Background blur requires Android 12 or later and a device that supports and allows cross-window blur.
 
 ## Get started
 
@@ -24,7 +24,7 @@ The interface follows your device language. Russian devices use Russian labels. 
 
 On Android 13 and later, enable themed icons in a compatible launcher to match the Frost Keys icon to your Material You palette.
 
-Under **Appearance**, adjust background transparency and blur. Under **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Turn on key vibration under **Haptic feedback**.
+The keyboard automatically uses a denser tint when Android disables background blur. Under **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Turn on key vibration under **Haptic feedback**.
 
 ## Build a debug APK
 

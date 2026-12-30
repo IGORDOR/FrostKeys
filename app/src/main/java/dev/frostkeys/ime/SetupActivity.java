@@ -80,17 +80,6 @@ public final class SetupActivity extends Activity {
         add(setup, enableButton, 11);
         add(setup, pickerButton, 8);
 
-        LinearLayout appearance = section(page, getResources().getString(R.string.appearance));
-        MaterialPreferenceSwitch blur = preferenceSwitch(getResources().getString(R.string.background_blur), "blur", true);
-        blur.setEnabled(Build.VERSION.SDK_INT >= 31);
-        add(appearance, blur, 2);
-        add(appearance, text(Build.VERSION.SDK_INT >= 31
-                ? getResources().getString(R.string.blur_adds_a_frosted_effect_to_the_tr)
-                : getResources().getString(R.string.the_keyboard_uses_a_translucent_back),
-                13, colors.muted, false), 0);
-        addSlider(appearance, getResources().getString(R.string.background_transparency), FrostColors.TRANSPARENCY_PREF,
-                0, 100, FrostColors.DEFAULT_TRANSPARENCY, "%");
-
         LinearLayout keys = section(page, getResources().getString(R.string.key_size));
         Runnable width = addSlider(keys, getResources().getString(R.string.key_width), "keys_width", 0, 8, 4, "/8");
         Runnable height = addSlider(keys, getResources().getString(R.string.row_height), "keys_height", 85, 125, 100, "%");

@@ -15,7 +15,6 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.Handler;
@@ -51,9 +50,7 @@ public final class FrostInputService extends InputMethodService {
 
     private SharedPreferences settings;
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
-        if (isInputViewShown() && (FrostColors.TRANSPARENCY_PREF.equals(key) || "blur".equals(key))) {
-            updateGlass();
-        } else if (isInputViewShown() && key != null && key.startsWith("keys_")) {
+        if (isInputViewShown() && key != null && key.startsWith("keys_")) {
             drawKeys();
         }
     };
@@ -209,22 +206,8 @@ public final class FrostInputService extends InputMethodService {
         Window window = getWindow().getWindow();
         if (window == null) return;
 
-        boolean blur = Build.VERSION.SDK_INT >= 31 && crossWindowBlur
-                && settings.getBoolean("blur", true);
-        int transparency = settings.getInt(FrostColors.TRANSPARENCY_PREF, FrostColors.DEFAULT_TRANSPARENCY);
-        transparency = Math.max(0, Math.min(100, transparency));
-        int start = FrostColors.withAlpha(colors.panelStart,
-                FrostColors.panelAlpha(blur ? 140 : 192, transparency));
-        int end = FrostColors.withAlpha(colors.panelEnd,
-                FrostColors.panelAlpha(blur ? 162 : 211, transparency));
-        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[] {start, FrostColors.withAlpha(colors.surface,
-                        FrostColors.panelAlpha(blur ? 118 : 176, transparency)), end});
-        glass.setStroke(Math.max(1, FrostColors.dp(this, 0.6f)),
-                FrostColors.withAlpha(Color.WHITE, (colors.dark ? 60 : 150) * (100 - transparency) / 100));
-        int radius = FrostColors.dp(this, 24);
-        glass.setCornerRadii(new float[] {radius, radius, radius, radius, 0, 0, 0, 0});
-        window.setBackgroundDrawable(glass);
+        boolean blur = Build.VERSION.SDK_INT >= 31 && crossWindowBlur;
+        window.setBackgroundDrawable(colors.frostedPanel(this, blur));
         if (window.getAttributes().format != PixelFormat.TRANSLUCENT) {
             window.setFormat(PixelFormat.TRANSLUCENT);
         }
@@ -243,9 +226,7 @@ public final class FrostInputService extends InputMethodService {
                     : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         if (Build.VERSION.SDK_INT >= 31) {
-            float blurScale = Math.min(1f, (100 - transparency) / (float) (100 - FrostColors.DEFAULT_TRANSPARENCY));
-            int blurRadius = blur && transparency > 0 ? FrostColors.dp(this, 38 * blurScale) : 0;
-            window.setBackgroundBlurRadius(blurRadius);
+            window.setBackgroundBlurRadius(blur ? FrostColors.dp(this, 44) : 0);
         }
     }
 
