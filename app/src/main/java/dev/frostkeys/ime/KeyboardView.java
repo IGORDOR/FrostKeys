@@ -824,8 +824,8 @@ final class KeyboardView extends LinearLayout {
                 @Override public void run() {
                     if (!key.isAttachedToWindow() || !key.isPressed()) return;
                     repeated = true;
-                    // Reuse tap feedback without sending an accessibility click on every repeat.
-                    key.callOnClick();
+                    if (keyVibration) key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    ime.delete();
                     key.postDelayed(this, 55);
                 }
             };
