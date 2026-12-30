@@ -73,6 +73,7 @@ public final class FrostInputService extends InputMethodService {
     private boolean capsLock;
     private int symbolPage;
     private boolean symbols;
+    private boolean symbolBeforeSpace;
     private boolean numberPad;
     private boolean phonePad;
     private long lastShift;
@@ -122,6 +123,7 @@ public final class FrostInputService extends InputMethodService {
         numberPad = kind == InputType.TYPE_CLASS_NUMBER || phonePad;
         symbols = kind == InputType.TYPE_CLASS_DATETIME;
         symbolPage = 0;
+        symbolBeforeSpace = false;
         capsLock = false;
         updateShiftFromEditor();
         drawKeys();
@@ -278,6 +280,7 @@ public final class FrostInputService extends InputMethodService {
         if (!isClipboardOpen() || !canKeepClipHistory() || !clips.contains(text)) return;
         InputConnection input = getCurrentInputConnection();
         if (input != null && input.commitText(text, 1)) {
+            symbolBeforeSpace = false;
             lastShift = 0;
             clipboardOpen = false;
             if (!capsLock) updateShiftFromEditor();
@@ -489,6 +492,12 @@ public final class FrostInputService extends InputMethodService {
     void type(String value) {
         InputConnection input = getCurrentInputConnection();
         if (input == null || !input.commitText(value, 1)) return;
+        if (symbols && symbolBeforeSpace && " ".equals(value)
+                && (editor == null || (editor.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_DATETIME)) {
+            toggleSymbols();
+        }
+        symbolBeforeSpace = symbols && value.length() == 1
+                && !Character.isDigit(value.charAt(0)) && !" ".equals(value);
         afterTyping();
     }
 
@@ -499,6 +508,7 @@ public final class FrostInputService extends InputMethodService {
     }
 
     void delete() {
+        symbolBeforeSpace = false;
         InputConnection input = getCurrentInputConnection();
         if (input == null) return;
         // Let the editor handle selection and grapheme deletion.
@@ -508,12 +518,14 @@ public final class FrostInputService extends InputMethodService {
     }
 
     void cursor(int keyCode) {
+        symbolBeforeSpace = false;
         lastShift = 0;
         sendDownUpKeyEvents(keyCode);
         scheduleSuggestions();
     }
 
     void enter() {
+        symbolBeforeSpace = false;
         InputConnection input = getCurrentInputConnection();
         if (input == null) return;
         if (editor != null && editor.actionId != 0 && !TextUtils.isEmpty(editor.actionLabel)
@@ -551,6 +563,7 @@ public final class FrostInputService extends InputMethodService {
     void toggleSymbols() {
         symbols = !symbols;
         symbolPage = 0;
+        symbolBeforeSpace = false;
         if (!capsLock) updateShiftFromEditor();
         drawKeys();
     }
