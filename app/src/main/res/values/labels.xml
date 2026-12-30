@@ -79,4 +79,13 @@
         <item>Amber</item>
     </string-array>
     <string name="number_row">Number row</string>
+    <string name="navigate_back">Back</string>
+    <string-array name="section_summaries">
+        <item>Enable or switch keyboards</item>
+        <item>Colors, number row and key size</item>
+        <item>Key sounds and haptics</item>
+        <item>Keyboard animations</item>
+        <item>Version and project details</item>
+        <item>Try the keyboard</item>
+    </string-array>
 </resources>

@@ -79,4 +79,13 @@
         <item>Янтарь</item>
     </string-array>
     <string name="number_row">Ряд с цифрами</string>
+    <string name="navigate_back">Назад</string>
+    <string-array name="section_summaries">
+        <item>Включение и выбор клавиатуры</item>
+        <item>Цвета, ряд с цифрами и размеры клавиш</item>
+        <item>Звук клавиш и вибрация</item>
+        <item>Анимации клавиатуры</item>
+        <item>Версия и сведения о проекте</item>
+        <item>Попробуйте клавиатуру</item>
+    </string-array>
 </resources>

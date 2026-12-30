@@ -63,12 +63,13 @@ public class SetupActivity extends Activity {
             }
             String title = getString(SECTIONS[index]);
             setTitle(title);
-            TextView back = text("←   Frost Keys", 16, colors.primary, true);
-            back.setMinHeight(dp(48));
-            back.setGravity(Gravity.CENTER_VERTICAL);
-            back.setFocusable(true);
+            android.widget.ImageButton back = new android.widget.ImageButton(this);
+            back.setImageResource(R.drawable.ic_back);
+            back.setColorFilter(colors.text);
+            back.setContentDescription(getString(R.string.navigate_back));
+            back.setBackground(FrostColors.ripple(this, colors.raised, colors.text, 24));
             back.setOnClickListener(v -> finish());
-            add(page, back, 0);
+            page.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
             TextView heading = text(title, 28, colors.text, true);
             if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
             add(page, heading, 12);
@@ -113,19 +114,47 @@ public class SetupActivity extends Activity {
         statusParams.topMargin = dp(15);
         hero.addView(status, statusParams);
 
+        int[] icons = {R.drawable.ic_keyboard, R.drawable.ic_palette, R.drawable.ic_speaker,
+                R.drawable.ic_access, R.drawable.ic_info, R.drawable.ic_edit};
+        int[] tints = {0xff96dcff, 0xffffc686, 0xffffafd6, 0xffa4ebca, 0xffcbbaff, 0xff99dbed};
+        String[] summaries = getResources().getStringArray(R.array.section_summaries);
         for (int i = 0; i < SECTIONS.length; i++) {
             int index = i;
-            TextView item = text(getString(SECTIONS[i]), 17, colors.text, true);
+            boolean first = i % 2 == 0;
+            LinearLayout item = new LinearLayout(this);
             item.setGravity(Gravity.CENTER_VERTICAL);
-            item.setMinHeight(dp(58));
-            item.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
-            item.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_forward, 0);
-            item.setCompoundDrawableTintList(ColorStateList.valueOf(colors.muted));
-            item.setBackground(FrostColors.ripple(this, Color.TRANSPARENT, colors.text, 12));
+            item.setMinimumHeight(dp(74));
+            item.setPaddingRelative(dp(14), dp(12), dp(12), dp(12));
+            float top = dp(first ? 24 : 5);
+            float bottom = dp(first ? 5 : 24);
+            GradientDrawable face = FrostColors.shape(this, colors.raised, 0);
+            face.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
+            face.setStroke(dp(1), FrostColors.withAlpha(colors.text, colors.dark ? 57 : 64));
+            item.setBackground(FrostColors.animations(this)
+                    ? new android.graphics.drawable.RippleDrawable(
+                            ColorStateList.valueOf(FrostColors.withAlpha(colors.text, 36)), face, null)
+                    : face);
+
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(icons[i]);
+            icon.setColorFilter(0xff21232b);
+            icon.setBackground(FrostColors.shape(this, tints[i], 20));
+            icon.setScaleType(ImageView.ScaleType.CENTER);
+            item.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+            LinearLayout labels = column();
+            labels.setPaddingRelative(dp(14), 0, dp(6), 0);
+            add(labels, text(getString(SECTIONS[i]), 16, colors.text, true), 0);
+            add(labels, text(summaries[i], 13, colors.muted, false), 3);
+            item.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+            ImageView arrow = new ImageView(this);
+            arrow.setImageResource(R.drawable.ic_forward);
+            arrow.setColorFilter(colors.text);
+            item.addView(arrow, new LinearLayout.LayoutParams(dp(22), dp(22)));
             item.setFocusable(true);
             item.setOnClickListener(v -> startActivity(new Intent(this, Section.class)
                     .putExtra("section", index)));
-            add(page, item, i == 0 ? 14 : 0);
+            add(page, item, first ? 14 : 3);
         }
     }
 
