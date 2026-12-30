@@ -1,0 +1,578 @@
+package dev.frostkeys.ime;
+
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
+import android.inputmethodservice.InputMethodService;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.SurroundingText;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+public final class FrostInputService extends InputMethodService {
+    private static final String[] ENGLISH = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+    private static final String[] RUSSIAN = {"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"};
+    private static final String[][] SYMBOLS = {
+        {"1234567890", "@#$%&-+()", "!?/:;'\""},
+        {"~`|•√π÷×¶∆", "£¢€¥^°={}", "_©®™[]\\"}
+    };
+    private static final String[] DIAL_PAD = {"123", "456", "789"};
+    private static final int PREFIX_WINDOW = 48;
+    private static final int MAX_CLIPS = 8;
+    private static final int MAX_CLIP_LENGTH = 8192;
+
+    private SharedPreferences settings;
+    private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
+        if (isInputViewShown() && (FrostColors.TRANSPARENCY_PREF.equals(key) || "blur".equals(key))) {
+            updateGlass();
+        }
+    };
+    private WindowManager windowManager;
+    private final Consumer<Boolean> blurListener = enabled -> {
+        crossWindowBlur = enabled;
+        updateGlass();
+    };
+    private KeyboardView keyboard;
+    private FrostColors colors;
+    private EditorInfo editor;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable updateSuggestions = this::refreshSuggestions;
+    private WordSuggestions dictionary;
+    private boolean destroyed;
+    private ClipboardManager clipboard;
+    private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener = this::captureClipboard;
+    private final List<String> clips = new ArrayList<>();
+    private boolean clipboardListening;
+    private boolean clipboardOpen;
+    private boolean ignoreCurrentClip;
+    private boolean crossWindowBlur;
+    private boolean russian;
+    private boolean shifted;
+    private boolean capsLock;
+    private int symbolPage;
+    private boolean symbols;
+    private boolean numberPad;
+    private boolean phonePad;
+    private long lastShift;
+
+    @Override public void onCreate() {
+        setTheme(R.style.Theme_FrostKeys_Ime);
+        super.onCreate();
+        settings = getSharedPreferences("settings", MODE_PRIVATE);
+        settings.registerOnSharedPreferenceChangeListener(appearanceListener);
+        russian = settings.getBoolean("russian", true);
+        colors = new FrostColors(this);
+        clipboard = getSystemService(ClipboardManager.class);
+        var resources = getResources();
+        new Thread(() -> {
+            WordSuggestions loaded = new WordSuggestions(resources);
+            main.post(() -> {
+                if (destroyed) return;
+                dictionary = loaded;
+                scheduleSuggestions();
+            });
+        }, "FrostKeysDictionary").start();
+        if (Build.VERSION.SDK_INT >= 31) {
+            windowManager = getSystemService(WindowManager.class);
+            crossWindowBlur = windowManager.isCrossWindowBlurEnabled();
+            windowManager.addCrossWindowBlurEnabledListener(getMainExecutor(), blurListener);
+        }
+    }
+
+    @Override public View onCreateInputView() {
+        keyboard = new KeyboardView(this);
+        drawKeys();
+        return keyboard;
+    }
+
+    @Override public boolean onEvaluateFullscreenMode() {
+        return false;
+    }
+
+    @Override public void onStartInput(EditorInfo info, boolean restarting) {
+        super.onStartInput(info, restarting);
+        if (keyboard != null) keyboard.showSuggestions("", Collections.emptyList(), false);
+        editor = info;
+        clipboardOpen = false;
+        lastShift = 0;
+        int kind = info == null ? 0 : info.inputType & InputType.TYPE_MASK_CLASS;
+        phonePad = kind == InputType.TYPE_CLASS_PHONE;
+        numberPad = kind == InputType.TYPE_CLASS_NUMBER || phonePad;
+        symbols = kind == InputType.TYPE_CLASS_DATETIME;
+        symbolPage = 0;
+        capsLock = false;
+        updateShiftFromEditor();
+        drawKeys();
+    }
+
+    @Override public void onStartInputView(EditorInfo info, boolean restarting) {
+        super.onStartInputView(info, restarting);
+        if (clipboard != null && !clipboardListening) {
+            clipboard.addPrimaryClipChangedListener(clipboardListener);
+            clipboardListening = true;
+        }
+        updateGlass();
+        drawKeys();
+    }
+
+    @Override public void onWindowShown() {
+        super.onWindowShown();
+        updateGlass();
+    }
+
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        colors = new FrostColors(this);
+        super.onConfigurationChanged(configuration);
+        updateGlass();
+        drawKeys();
+    }
+
+    @Override public void onUpdateSelection(int oldStart, int oldEnd, int newStart, int newEnd,
+            int candidatesStart, int candidatesEnd) {
+        super.onUpdateSelection(oldStart, oldEnd, newStart, newEnd, candidatesStart, candidatesEnd);
+        if (lastShift == 0 && !capsLock && !symbols && !numberPad && updateShiftFromEditor()) {
+            drawKeys();
+        } else {
+            scheduleSuggestions();
+        }
+    }
+
+    @Override public void onFinishInputView(boolean finishingInput) {
+        if (keyboard != null) keyboard.dismissAlternate();
+        stopClipboardListener();
+        clipboardOpen = false;
+        main.removeCallbacks(updateSuggestions);
+        super.onFinishInputView(finishingInput);
+    }
+
+    @Override public void onDestroy() {
+        destroyed = true;
+        settings.unregisterOnSharedPreferenceChangeListener(appearanceListener);
+        stopClipboardListener();
+        main.removeCallbacks(updateSuggestions);
+        if (Build.VERSION.SDK_INT >= 31 && windowManager != null) {
+            windowManager.removeCrossWindowBlurEnabledListener(blurListener);
+        }
+        super.onDestroy();
+    }
+
+    private boolean updateShiftFromEditor() {
+        InputConnection input = getCurrentInputConnection();
+        boolean wasShifted = shifted;
+        shifted = !symbols && !numberPad && editor != null && input != null
+                && (editor.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+                && input.getCursorCapsMode(editor.inputType) != 0;
+        return wasShifted != shifted;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void updateGlass() {
+        if (colors == null || settings == null || getWindow() == null) return;
+        Window window = getWindow().getWindow();
+        if (window == null) return;
+
+        boolean blur = Build.VERSION.SDK_INT >= 31 && crossWindowBlur
+                && settings.getBoolean("blur", true);
+        int transparency = settings.getInt(FrostColors.TRANSPARENCY_PREF, FrostColors.DEFAULT_TRANSPARENCY);
+        transparency = Math.max(0, Math.min(100, transparency));
+        int start = FrostColors.withAlpha(colors.panelStart,
+                FrostColors.panelAlpha(blur ? 118 : 135, transparency));
+        int end = FrostColors.withAlpha(colors.panelEnd,
+                FrostColors.panelAlpha(blur ? 148 : 166, transparency));
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {start, end});
+        int radius = FrostColors.dp(this, 24);
+        glass.setCornerRadii(new float[] {radius, radius, radius, radius, 0, 0, 0, 0});
+        window.setBackgroundDrawable(glass);
+        if (window.getAttributes().format != PixelFormat.TRANSLUCENT) {
+            window.setFormat(PixelFormat.TRANSLUCENT);
+        }
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) window.setNavigationBarContrastEnforced(false);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                int lightNav = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(colors.dark ? 0 : lightNav, lightNav);
+            }
+        } else {
+            View decor = window.getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            decor.setSystemUiVisibility(colors.dark ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                    : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            float blurScale = Math.min(1f, (100 - transparency) / (float) (100 - FrostColors.DEFAULT_TRANSPARENCY));
+            int blurRadius = blur && transparency > 0 ? FrostColors.dp(this, 30 * blurScale) : 0;
+            window.setBackgroundBlurRadius(blurRadius);
+        }
+    }
+
+    private void drawKeys() {
+        if (keyboard == null || colors == null) return;
+        String[] rows = numberPad ? DIAL_PAD : symbols ? SYMBOLS[symbolPage]
+                : russian ? RUSSIAN : ENGLISH;
+        boolean uppercase = !symbols && !numberPad && (shifted || capsLock);
+        keyboard.render(colors, rows, russian, uppercase, capsLock, symbols, numberPad,
+                phonePad, symbolPage, actionIcon(), actionLabel());
+        scheduleSuggestions();
+    }
+
+    boolean canUseClipboard() {
+        return clipboard != null && editor != null && editor.inputType != InputType.TYPE_NULL
+                && !isPassword();
+    }
+
+    boolean isClipboardOpen() {
+        return clipboardOpen && canUseClipboard();
+    }
+
+    void toggleClipboard() {
+        if (!canUseClipboard()) return;
+        clipboardOpen = !clipboardOpen;
+        if (clipboardOpen) rememberCurrentClip();
+        drawKeys();
+    }
+
+    List<String> clipboardEntries() {
+        return canKeepClipHistory() ? new ArrayList<>(clips) : Collections.emptyList();
+    }
+
+    void clearClipHistory() {
+        clips.clear();
+        ignoreCurrentClip = true;
+        drawKeys();
+    }
+
+    void pasteSystemClipboard() {
+        InputConnection input = getCurrentInputConnection();
+        if (isClipboardOpen() && input != null && input.performContextMenuAction(android.R.id.paste)) {
+            clipboardOpen = false;
+            drawKeys();
+        }
+    }
+
+    void pasteSavedClip(String text) {
+        if (!isClipboardOpen() || !canKeepClipHistory() || !clips.contains(text)) return;
+        InputConnection input = getCurrentInputConnection();
+        if (input != null && input.commitText(text, 1)) {
+            lastShift = 0;
+            clipboardOpen = false;
+            if (!capsLock) updateShiftFromEditor();
+            drawKeys();
+        }
+    }
+
+    private boolean canKeepClipHistory() {
+        return canUseClipboard()
+                && (editor.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+    }
+
+    private void captureClipboard() {
+        ignoreCurrentClip = false;
+        if (clipboardListening && rememberCurrentClip() && isClipboardOpen()) drawKeys();
+    }
+
+    private boolean rememberCurrentClip() {
+        if (ignoreCurrentClip || !canKeepClipHistory()) return false;
+        ClipDescription description = clipboard.getPrimaryClipDescription();
+        if (description == null || !description.hasMimeType("text/*") || isSensitive(description)) {
+            return false;
+        }
+        ClipData clip = clipboard.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0 || isSensitive(clip.getDescription())) return false;
+        CharSequence value = clip.getItemAt(0).getText();
+        if (TextUtils.isEmpty(value) || value.length() > MAX_CLIP_LENGTH) return false;
+        String text = value.toString();
+        if (!clips.isEmpty() && clips.get(0).equals(text)) return false;
+        clips.remove(text);
+        clips.add(0, text);
+        if (clips.size() > MAX_CLIPS) clips.remove(MAX_CLIPS);
+        return true;
+    }
+
+    private static boolean isSensitive(ClipDescription description) {
+        var extras = description.getExtras();
+        return extras != null && extras.getBoolean("android.content.extra.IS_SENSITIVE");
+    }
+
+    private void stopClipboardListener() {
+        if (clipboardListening) {
+            clipboard.removePrimaryClipChangedListener(clipboardListener);
+            clipboardListening = false;
+        }
+    }
+
+    private boolean isPassword() {
+        int kind = editor.inputType & InputType.TYPE_MASK_CLASS;
+        int variation = editor.inputType & InputType.TYPE_MASK_VARIATION;
+        if (kind == InputType.TYPE_CLASS_NUMBER) {
+            return variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+        }
+        return kind == InputType.TYPE_CLASS_TEXT
+                && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD);
+    }
+
+    boolean hasSuggestionStrip() {
+        if (editor == null || isPassword() || symbols || numberPad) return false;
+        int type = editor.inputType;
+        if ((type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT
+                || (type & (InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                         | InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE)) != 0) return false;
+        int variation = type & InputType.TYPE_MASK_VARIATION;
+        return variation != InputType.TYPE_TEXT_VARIATION_URI
+                && variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                && variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+                && variation != InputType.TYPE_TEXT_VARIATION_FILTER;
+    }
+
+    private void scheduleSuggestions() {
+        main.removeCallbacks(updateSuggestions);
+        if (keyboard != null && !isClipboardOpen() && hasSuggestionStrip()) {
+            main.postDelayed(updateSuggestions, 55);
+        }
+    }
+
+    private void refreshSuggestions() {
+        refreshSuggestions(true);
+    }
+
+    private void refreshSuggestionsImmediately() {
+        main.removeCallbacks(updateSuggestions);
+        refreshSuggestions(false);
+    }
+
+    private void refreshSuggestions(boolean animate) {
+        if (dictionary == null || !isInputViewShown() || keyboard == null
+                || isClipboardOpen() || !hasSuggestionStrip()) return;
+        WordContext current = readWordContext(getCurrentInputConnection());
+        if (current == null) {
+            keyboard.showSuggestions("", Collections.emptyList(), animate);
+        } else {
+            keyboard.showSuggestions(current.prefix, dictionary.find(current.prefix, russian, capsLock), animate);
+        }
+    }
+
+    void pickSuggestion(String shownPrefix, String word) {
+        if (!hasSuggestionStrip() || isClipboardOpen()) return;
+        InputConnection input = getCurrentInputConnection();
+        WordContext current = readWordContext(input);
+        if (current == null || !current.prefix.equals(shownPrefix)) {
+            scheduleSuggestions();
+            return;
+        }
+        String replacement = current.atEnd ? word + " " : word;
+        int remove = current.prefix.length();
+        if (remove == 0) {
+            type(replacement);
+        } else if (Build.VERSION.SDK_INT >= 34 && current.cursor >= remove
+                && input.replaceText(current.cursor - remove, current.cursor, replacement, 1, null)) {
+            afterTyping();
+        } else {
+            input.beginBatchEdit();
+            try {
+                if (input.deleteSurroundingText(remove, 0)) {
+                    if (input.commitText(replacement, 1)) afterTyping();
+                    else input.commitText(current.prefix, 1);
+                }
+            } finally {
+                input.endBatchEdit();
+            }
+        }
+    }
+
+    private static WordContext readWordContext(InputConnection input) {
+        if (input == null) return null;
+        CharSequence before = null;
+        CharSequence after = null;
+        int cursor = -1;
+        if (Build.VERSION.SDK_INT >= 31) {
+            SurroundingText surrounding = input.getSurroundingText(PREFIX_WINDOW, 1, 0);
+            if (surrounding != null) {
+                int start = surrounding.getSelectionStart();
+                if (start != surrounding.getSelectionEnd()) return null;
+                CharSequence text = surrounding.getText();
+                before = text.subSequence(0, start);
+                after = text.subSequence(start, text.length());
+                if (surrounding.getOffset() >= 0) cursor = surrounding.getOffset() + start;
+            }
+        }
+        if (before == null) {
+            if (!TextUtils.isEmpty(input.getSelectedText(0))) return null;
+            before = input.getTextBeforeCursor(PREFIX_WINDOW, 0);
+            after = input.getTextAfterCursor(1, 0);
+        }
+        if (before == null || after == null
+                || (after.length() > 0 && WordSuggestions.isWordCharacter(after.charAt(0)))) {
+            return null;
+        }
+        int start = before.length();
+        while (start > 0 && WordSuggestions.isWordCharacter(before.charAt(start - 1))) start--;
+        if (start == 0 && before.length() >= PREFIX_WINDOW) return null;
+        return new WordContext(before.subSequence(start, before.length()).toString(),
+                after.length() == 0, cursor);
+    }
+
+    private static final class WordContext {
+        final String prefix;
+        final boolean atEnd;
+        final int cursor;
+
+        WordContext(String prefix, boolean atEnd, int cursor) {
+            this.prefix = prefix;
+            this.atEnd = atEnd;
+            this.cursor = cursor;
+        }
+    }
+
+    boolean isKeyVibrationEnabled() {
+        return settings.getBoolean("key_vibration", false);
+    }
+
+    private int action() {
+        if (editor == null || (editor.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) {
+            return EditorInfo.IME_ACTION_NONE;
+        }
+        return editor.imeOptions & EditorInfo.IME_MASK_ACTION;
+    }
+
+    private KeyboardView.Icon actionIcon() {
+        return switch (action()) {
+            case EditorInfo.IME_ACTION_SEARCH -> KeyboardView.Icon.SEARCH;
+            case EditorInfo.IME_ACTION_DONE -> KeyboardView.Icon.CHECK;
+            case EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT,
+                 EditorInfo.IME_ACTION_SEND -> KeyboardView.Icon.RIGHT;
+            case EditorInfo.IME_ACTION_PREVIOUS -> KeyboardView.Icon.LEFT;
+            default -> KeyboardView.Icon.ENTER;
+        };
+    }
+
+    private String actionLabel() {
+        if (editor != null && !TextUtils.isEmpty(editor.actionLabel)) {
+            return editor.actionLabel.toString();
+        }
+        return switch (action()) {
+            case EditorInfo.IME_ACTION_SEARCH -> "Поиск";
+            case EditorInfo.IME_ACTION_DONE -> "Готово";
+            case EditorInfo.IME_ACTION_GO -> "Перейти";
+            case EditorInfo.IME_ACTION_NEXT -> "Далее";
+            case EditorInfo.IME_ACTION_PREVIOUS -> "Назад";
+            case EditorInfo.IME_ACTION_SEND -> "Отправить";
+            default -> "Новая строка";
+        };
+    }
+
+    void type(String value) {
+        InputConnection input = getCurrentInputConnection();
+        if (input == null || !input.commitText(value, 1)) return;
+        afterTyping();
+    }
+
+    private void afterTyping() {
+        lastShift = 0;
+        if (!capsLock && updateShiftFromEditor()) drawKeys();
+        else scheduleSuggestions();
+    }
+
+    void delete() {
+        InputConnection input = getCurrentInputConnection();
+        if (input == null) return;
+        // Let the editor handle selection and grapheme deletion.
+        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
+        lastShift = 0;
+        scheduleSuggestions();
+    }
+
+    void cursor(int keyCode) {
+        lastShift = 0;
+        sendDownUpKeyEvents(keyCode);
+        scheduleSuggestions();
+    }
+
+    void enter() {
+        InputConnection input = getCurrentInputConnection();
+        if (input == null) return;
+        if (editor != null && editor.actionId != 0 && !TextUtils.isEmpty(editor.actionLabel)
+                && (editor.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
+            if (input.performEditorAction(editor.actionId)) return;
+        }
+        if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
+        lastShift = 0;
+        scheduleSuggestions();
+    }
+
+    void shift() {
+        boolean previousCapsLock = capsLock;
+        if (symbols) {
+            symbolPage = 1 - symbolPage;
+        } else {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (capsLock) {
+                capsLock = false;
+                shifted = false;
+                lastShift = now;
+            } else if (now - lastShift <= 350 && lastShift != 0) {
+                capsLock = true;
+                shifted = true;
+                lastShift = now;
+            } else {
+                shifted = !shifted;
+                lastShift = now;
+            }
+        }
+        drawKeys();
+        if (previousCapsLock != capsLock) refreshSuggestionsImmediately();
+    }
+
+    void toggleSymbols() {
+        symbols = !symbols;
+        symbolPage = 0;
+        if (!capsLock) updateShiftFromEditor();
+        drawKeys();
+    }
+
+    void switchLanguage() {
+        russian = !russian;
+        settings.edit().putBoolean("russian", russian).apply();
+        drawKeys();
+        refreshSuggestionsImmediately();
+    }
+
+    String keyLabel(String value, boolean uppercase) {
+        if (!uppercase) return value;
+        return value.toUpperCase(russian ? Locale.forLanguageTag("ru") : Locale.ENGLISH);
+    }
+
+    void showSystemKeyboards() {
+        getSystemService(android.view.inputmethod.InputMethodManager.class).showInputMethodPicker();
+    }
+
+    void openSettings() {
+        startActivity(new Intent(this, SetupActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        requestHideSelf(0);
+    }
+}
