@@ -57,4 +57,7 @@
     <string name="ready_to_select">Готова к выбору</string>
     <string name="setup_required">Требуется подключение</string>
     <string name="switch_keyboard">Сменить клавиатуру</string>
+    <string name="voice_input">Голосовой ввод</string>
+    <string name="emoji">Эмодзи</string>
+    <string name="enable_voice">Включите голосовой ввод в настройках клавиатур Android.</string>
 </resources>

@@ -16,9 +16,13 @@ The interface follows your device language. Russian devices use Russian labels. 
 - Double-tap Shift for Caps Lock. To type **Ё**, hold **Е**, slide to **Ё**, and release.
 - Hold Backspace to keep deleting. Press Space after punctuation or a symbol to return to letters. After a digit, Space keeps the current layout.
 - Swipe left on the suggestion row to see more offline suggestions. See the [dictionary credits and licenses](app/src/main/assets/dictionary-notices.txt).
+- Tap the microphone to switch to an enabled Android voice keyboard, such as Google Voice Typing. Your voice provider handles audio and may require a network connection.
+- Tap the smiley to browse emoji. Tap it again or use the letters key to return. Voice typing and emoji are hidden in password fields.
 - Tap the clipboard icon to paste from Android or select a recent clip. The keyboard keeps recent clips in memory.
 
 ## Customize the keyboard
+
+On Android 13 and later, enable themed icons in a compatible launcher to match the Frost Keys icon to your Material You palette.
 
 Under **Appearance**, adjust background transparency and blur. Under **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Turn on key vibration under **Haptic feedback**.
 

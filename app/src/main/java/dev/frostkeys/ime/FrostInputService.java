@@ -22,6 +22,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.SurroundingText;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -66,6 +67,7 @@ public final class FrostInputService extends InputMethodService {
     private final List<String> clips = new ArrayList<>();
     private boolean clipboardListening;
     private boolean clipboardOpen;
+    private boolean emojiOpen;
     private boolean ignoreCurrentClip;
     private boolean crossWindowBlur;
     private boolean russian;
@@ -116,6 +118,7 @@ public final class FrostInputService extends InputMethodService {
         super.onStartInput(info, restarting);
         if (keyboard != null) keyboard.showSuggestions("", Collections.emptyList(), false);
         editor = info;
+        emojiOpen = false;
         clipboardOpen = false;
         lastShift = 0;
         int kind = info == null ? 0 : info.inputType & InputType.TYPE_MASK_CLASS;
@@ -154,7 +157,7 @@ public final class FrostInputService extends InputMethodService {
     @Override public void onUpdateSelection(int oldStart, int oldEnd, int newStart, int newEnd,
             int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldStart, oldEnd, newStart, newEnd, candidatesStart, candidatesEnd);
-        if (lastShift == 0 && !capsLock && !symbols && !numberPad && updateShiftFromEditor()) {
+        if (lastShift == 0 && !capsLock && !emojiOpen && !symbols && !numberPad && updateShiftFromEditor()) {
             drawKeys();
         } else {
             scheduleSuggestions();
@@ -164,6 +167,7 @@ public final class FrostInputService extends InputMethodService {
     @Override public void onFinishInputView(boolean finishingInput) {
         if (keyboard != null) keyboard.dismissAlternate();
         stopClipboardListener();
+        emojiOpen = false;
         clipboardOpen = false;
         main.removeCallbacks(updateSuggestions);
         super.onFinishInputView(finishingInput);
@@ -249,6 +253,43 @@ public final class FrostInputService extends InputMethodService {
         scheduleSuggestions();
     }
 
+    boolean canUseTextTools() {
+        return editor != null && (editor.inputType & InputType.TYPE_MASK_CLASS)
+                == InputType.TYPE_CLASS_TEXT && !isPassword();
+    }
+
+    boolean isEmojiOpen() {
+        return emojiOpen && canUseTextTools();
+    }
+
+    void toggleEmoji() {
+        if (!canUseTextTools()) return;
+        clipboardOpen = false;
+        emojiOpen = !emojiOpen;
+        if (!emojiOpen && !capsLock) updateShiftFromEditor();
+        drawKeys();
+    }
+
+    void startVoiceInput() {
+        if (!canUseTextTools()) return;
+        InputMethodManager manager = getSystemService(InputMethodManager.class);
+        // Delegate recording and insertion to an enabled voice IME.
+        for (var method : manager.getEnabledInputMethodList()) {
+            for (var subtype : manager.getEnabledInputMethodSubtypeList(method, true)) {
+                if (!"voice".equalsIgnoreCase(subtype.getMode())) continue;
+                try {
+                    if (Build.VERSION.SDK_INT >= 28) switchInputMethod(method.getId(), subtype);
+                    else switchInputMethod(method.getId());
+                    return;
+                } catch (IllegalArgumentException | SecurityException unavailable) {
+                    // The provider may have been disabled since the list was read.
+                }
+            }
+        }
+        android.widget.Toast.makeText(this, R.string.enable_voice, android.widget.Toast.LENGTH_LONG).show();
+        showSystemKeyboards();
+    }
+
     boolean canUseClipboard() {
         return clipboard != null && editor != null && editor.inputType != InputType.TYPE_NULL
                 && !isPassword();
@@ -260,6 +301,7 @@ public final class FrostInputService extends InputMethodService {
 
     void toggleClipboard() {
         if (!canUseClipboard()) return;
+        emojiOpen = false;
         clipboardOpen = !clipboardOpen;
         if (clipboardOpen) rememberCurrentClip();
         drawKeys();
@@ -348,7 +390,7 @@ public final class FrostInputService extends InputMethodService {
     }
 
     boolean hasSuggestionStrip() {
-        return !symbols && reservesSuggestionSpace();
+        return !emojiOpen && !symbols && reservesSuggestionSpace();
     }
 
     boolean reservesSuggestionSpace() {
@@ -514,7 +556,7 @@ public final class FrostInputService extends InputMethodService {
 
     private void afterTyping() {
         lastShift = 0;
-        if (!capsLock && updateShiftFromEditor()) drawKeys();
+        if (!emojiOpen && !capsLock && updateShiftFromEditor()) drawKeys();
         else scheduleSuggestions();
     }
 
@@ -592,7 +634,7 @@ public final class FrostInputService extends InputMethodService {
     }
 
     void showSystemKeyboards() {
-        getSystemService(android.view.inputmethod.InputMethodManager.class).showInputMethodPicker();
+        getSystemService(InputMethodManager.class).showInputMethodPicker();
     }
 
     void openSettings() {

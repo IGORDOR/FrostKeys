@@ -18,6 +18,9 @@ import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.GridView;
+import android.widget.BaseAdapter;
 import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -31,7 +34,7 @@ import java.util.List;
 
 final class KeyboardView extends LinearLayout {
     enum Motion { NONE, SYMBOLS, SHIFT, LANGUAGE }
-    enum Icon {LEFT, RIGHT, DOWN, SETTINGS, CLIPBOARD, LANGUAGE, SHIFT, CAPS, DELETE, SEARCH, CHECK, ENTER}
+    enum Icon {LEFT, RIGHT, DOWN, SETTINGS, CLIPBOARD, MIC, SMILE, LANGUAGE, SHIFT, CAPS, DELETE, SEARCH, CHECK, ENTER}
 
     private static final PathInterpolator PRESS_EASING = new PathInterpolator(0.15f, 0.65f, 0.3f, 1f);
     private static final PathInterpolator RELEASE_EASING = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
@@ -134,8 +137,19 @@ final class KeyboardView extends LinearLayout {
                     clipboardOpen ? getResources().getString(R.string.back_to_keys) : getResources().getString(R.string.clipboard),
                     0, true, clipboardOpen, ime::toggleClipboard);
         }
-        View gap = new View(getContext());
-        toolbar.addView(gap, new LayoutParams(0, 1, 1));
+        boolean emojiOpen = ime.isEmojiOpen();
+        if (ime.canUseTextTools()) {
+            icon(toolbar, Icon.MIC, getResources().getString(R.string.voice_input),
+                    0, true, false, ime::startVoiceInput);
+            icon(toolbar, Icon.SMILE, getResources().getString(emojiOpen
+                    ? R.string.back_to_keys : R.string.emoji), 0, true, emojiOpen, ime::toggleEmoji);
+        }
+        if (emojiOpen) {
+            icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard),
+                    0, true, false, () -> ime.requestHideSelf(0));
+            renderEmoji(ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0, russian);
+            return;
+        }
         if (clipboardOpen) {
             renderClipboard(4 * keyHeight + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0));
             icon(toolbar, Icon.DOWN, getResources().getString(R.string.hide_keyboard), 0, true, false, () -> ime.requestHideSelf(0));
@@ -235,6 +249,50 @@ final class KeyboardView extends LinearLayout {
             label(bottom, ".", getResources().getString(R.string.period), 0.8f, false, 21, () -> ime.type("."));
         }
         icon(bottom, enter, enterLabel, 1.45f, false, true, ime::enter);
+    }
+
+    private static final String[] EMOJI = (
+            "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 😘 😋 😜 🤪 😎 🤩 🤗 🤔 🤫 🤭 😏 😐 😑 😒 🙄 "
+            + "😬 😴 😔 😢 😭 😤 😠 😡 🤬 😳 😱 😨 😰 😓 😥 🤯 🤤 🤢 🤧 🤒 😷 🤡 👻 💀 👽 🤖 💩 😺 😹 😻 "
+            + "❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💖 💯 🔥 ✨ 🎉 🎊 🎁 🎂 🎈 🌹 🌸 👍 👎 👏 🙌 🙏 👋 🤝 👌 ✌️ 🤞 "
+            + "🤟 🤘 💪 👊 👀 💋 🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐸 🐵 🐧 🦄 🐝 🦋 🐬 🌲 🌵 🌻 🌞 🌙 ⭐ 🌈 "
+            + "☀️ ☁️ ⚡ ❄️ 🌊 🍎 🍒 🍉 🍓 🍌 🍔 🍕 🍟 🍣 🍦 🍰 ☕ 🍺 🥂 ⚽ 🏀 🏆 🎮 🎵 🎧 📷 📱 💻 🚗 ✈️ "
+            + "🚀 🏠 🌍 ⏰ 💡 💰 📌 🔑 🔔 ✅ ❌ ❗ ❓ 💬 💭").split(" ");
+
+    private void renderEmoji(int extraHeight, boolean russian) {
+        GridView grid = new GridView(getContext());
+        grid.setNumColumns(GridView.AUTO_FIT);
+        grid.setColumnWidth(dp(46));
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return EMOJI.length; }
+            @Override public String getItem(int position) { return EMOJI[position]; }
+            @Override public long getItemId(int position) { return position; }
+            @Override public View getView(int position, View recycled, ViewGroup parent) {
+                TextView cell = (TextView) recycled;
+                if (cell == null) {
+                    cell = new TextView(getContext());
+                    cell.setGravity(Gravity.CENTER);
+                    cell.setHeight(dp(46));
+                    cell.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 25);
+                    cell.setTextColor(colors.text);
+                }
+                cell.setText(getItem(position));
+                return cell;
+            }
+        });
+        grid.setOnItemClickListener((parent, cell, position, id) -> {
+            if (keyVibration) cell.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            ime.type(EMOJI[position]);
+        });
+        addView(grid, new LayoutParams(LayoutParams.MATCH_PARENT, dp(3 * keyHeight + extraHeight)));
+        LinearLayout actions = row(keyHeight);
+        label(actions, russian ? "АБВ" : "ABC", getResources().getString(R.string.back_to_keys),
+                1, true, 16, ime::toggleEmoji);
+        label(actions, getResources().getString(R.string.space), getResources().getString(R.string.space),
+                3, false, 14, () -> ime.type(" "));
+        repeatDelete(icon(actions, Icon.DELETE, getResources().getString(R.string.delete),
+                1, true, false, ime::delete));
     }
 
     private static void fadeLabel(TextView key) {
@@ -524,8 +582,7 @@ final class KeyboardView extends LinearLayout {
 
     private void addKey(LinearLayout row, View key, String description, float weight, int fill,
             int ink, int radius, Runnable action) {
-        LayoutParams params = new LayoutParams(weight == 0 ? dp(43) : 0,
-                LayoutParams.MATCH_PARENT, weight);
+        LayoutParams params = new LayoutParams(0, LayoutParams.MATCH_PARENT, weight == 0 ? 1f : weight);
         if (weight == 0 || row.getParent() != this) {
             params.setMargins(dp(2), dp(3), dp(2), dp(3));
         } else {
@@ -646,6 +703,17 @@ final class KeyboardView extends LinearLayout {
                 case SEARCH -> {
                     canvas.drawCircle(10, 10, 5.5f, paint);
                     line(canvas, 14, 14, 20, 20);
+                }
+                case MIC -> {
+                    canvas.drawRoundRect(9, 2, 15, 14, 3, 3, paint);
+                    canvas.drawArc(5, 4, 19, 18, 0, 180, false, paint);
+                    line(canvas, 12, 18, 12, 22);
+                }
+                case SMILE -> {
+                    canvas.drawCircle(12, 12, 9, paint);
+                    canvas.drawPoint(9, 10, paint);
+                    canvas.drawPoint(15, 10, paint);
+                    canvas.drawArc(7, 8, 17, 17, 25, 130, false, paint);
                 }
                 case LANGUAGE -> {
                     canvas.drawCircle(12, 12, 8.5f, paint);

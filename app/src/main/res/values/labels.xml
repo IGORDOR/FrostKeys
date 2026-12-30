@@ -57,4 +57,7 @@
     <string name="ready_to_select">Ready to select</string>
     <string name="setup_required">Setup required</string>
     <string name="switch_keyboard">Switch keyboard</string>
+    <string name="voice_input">Voice typing</string>
+    <string name="emoji">Emoji</string>
+    <string name="enable_voice">Enable a voice typing keyboard in Android keyboard settings.</string>
 </resources>
