@@ -9,7 +9,6 @@
     <string name="keyboard_settings">Настройки клавиатуры</string>
     <string name="back_to_keys">Вернуться к клавишам</string>
     <string name="clipboard">Буфер обмена</string>
-    <string name="hide_keyboard">Скрыть клавиатуру</string>
     <string name="move_cursor_left">Курсор влево</string>
     <string name="move_cursor_right">Курсор вправо</string>
     <string name="next_page_of_symbols">Следующая страница символов</string>

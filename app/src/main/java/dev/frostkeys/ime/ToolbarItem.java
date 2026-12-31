@@ -10,8 +10,7 @@ enum ToolbarItem {
     MIC(R.string.voice_input),
     SMILE(R.string.emoji),
     LEFT(R.string.move_cursor_left),
-    RIGHT(R.string.move_cursor_right),
-    DOWN(R.string.hide_keyboard);
+    RIGHT(R.string.move_cursor_right);
 
     static final String ORDER = "keys_toolbar_order";
     final int label;
