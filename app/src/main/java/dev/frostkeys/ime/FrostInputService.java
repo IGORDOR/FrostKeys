@@ -80,10 +80,12 @@ public final class FrostInputService extends InputMethodService {
     private boolean clipboardListening;
     private boolean clipboardOpen;
     private boolean emojiOpen;
-    private boolean ignoreCurrentClip;
+    private static final String CLEARED_THROUGH = "clipboard_cleared_through";
+    private static final String USED_CLIP = "clipboard_used_timestamp";
+    private long clearedThrough;
     private String pendingClip;
     private long clipTimestamp = -1;
-    private boolean clipUsed;
+    private long usedClip;
     private boolean crossWindowBlur;
     private boolean russian;
     private boolean shifted;
@@ -99,6 +101,17 @@ public final class FrostInputService extends InputMethodService {
         setTheme(R.style.Theme_FrostKeys_Ime);
         super.onCreate();
         settings = getSharedPreferences("settings", MODE_PRIVATE);
+        clearedThrough = settings.getLong(CLEARED_THROUGH, -1);
+        usedClip = settings.getLong(USED_CLIP, -1);
+        if (clearedThrough < 0) {
+            // Older versions lost the clear marker on update. Migrate once.
+            try {
+                clearedThrough = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+            } catch (android.content.pm.PackageManager.NameNotFoundException unavailable) {
+                clearedThrough = System.currentTimeMillis();
+            }
+            settings.edit().putLong(CLEARED_THROUGH, clearedThrough).apply();
+        }
         settings.registerOnSharedPreferenceChangeListener(appearanceListener);
         russian = settings.getBoolean("russian", true);
         colors = new FrostColors(this);
@@ -416,7 +429,10 @@ public final class FrostInputService extends InputMethodService {
     void clearClipHistory() {
         clips.clear();
         pendingClip = null;
-        ignoreCurrentClip = true;
+        ClipDescription current = clipboard.getPrimaryClipDescription();
+        clearedThrough = Math.max(clipTimestamp, current == null
+                ? System.currentTimeMillis() : current.getTimestamp());
+        settings.edit().putLong(CLEARED_THROUGH, clearedThrough).apply();
         drawKeys();
     }
 
@@ -447,7 +463,6 @@ public final class FrostInputService extends InputMethodService {
 
     private void captureClipboard() {
         if (!clipboardListening) return;
-        ignoreCurrentClip = false;
         if (rememberCurrentClip() && isClipboardOpen()) drawKeys();
         else scheduleSuggestions();
     }
@@ -459,7 +474,7 @@ public final class FrostInputService extends InputMethodService {
         if (description == null || !description.hasMimeType("text/*") || isSensitive(description)) {
             return false;
         }
-        if (ignoreCurrentClip && description.getTimestamp() == clipTimestamp) return false;
+        if (description.getTimestamp() <= clearedThrough) return false;
         ClipData clip = clipboard.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0 || isSensitive(clip.getDescription())) return false;
         CharSequence value = clip.getItemAt(0).getText();
@@ -467,10 +482,9 @@ public final class FrostInputService extends InputMethodService {
         String text = value.toString();
         long timestamp = clip.getDescription().getTimestamp();
         boolean sameText = !clips.isEmpty() && clips.get(0).equals(text);
-        if (!sameText || timestamp != clipTimestamp) clipUsed = false;
-        ignoreCurrentClip = false;
+        if (timestamp <= clearedThrough) return false;
         clipTimestamp = timestamp;
-        if (!clipUsed && !text.trim().isEmpty()) pendingClip = text;
+        if (timestamp != usedClip && !text.trim().isEmpty()) pendingClip = text;
         if (sameText) return false;
         clips.remove(text);
         clips.add(0, text);
@@ -562,7 +576,8 @@ public final class FrostInputService extends InputMethodService {
         rememberCurrentClip();
         if (current != null && current.prefix.isEmpty() && text.equals(pendingClip)
                 && input.commitText(text, 1)) {
-            clipUsed = true;
+            usedClip = clipTimestamp;
+            settings.edit().putLong(USED_CLIP, usedClip).apply();
             pendingClip = null;
             symbolBeforeSpace = false;
             afterTyping();
