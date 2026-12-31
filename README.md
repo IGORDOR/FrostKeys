@@ -23,6 +23,7 @@ The interface follows your device language. Russian devices use Russian labels. 
 - Open **Dictionary** to add or remove personal words. Matching entries appear first in suggestions and are stored locally.
 - Tap the microphone and grant microphone access. Tap again after granting permission. Speak in the current layout language (Russian or English), then pause or tap **Done** to insert the result. Tap **Cancel** to discard it. Frost Keys uses the Android speech recognition service, which may send audio to its provider and require internet access. No separate voice keyboard is needed.
 - Tap the smiley to browse emoji. Tap it again or use the letters key to return. Voice typing and emoji are hidden in password fields.
+- Tap the copied text in the suggestion strip to paste it once. Typing temporarily hides this shortcut. Delete the word to bring it back. Pasting leaves the clipboard and its history intact.
 - Tap the clipboard icon to paste from Android or select a recent clip. The keyboard keeps recent clips in memory.
 
 ## Customize the keyboard

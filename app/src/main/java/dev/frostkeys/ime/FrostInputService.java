@@ -81,6 +81,9 @@ public final class FrostInputService extends InputMethodService {
     private boolean clipboardOpen;
     private boolean emojiOpen;
     private boolean ignoreCurrentClip;
+    private String pendingClip;
+    private long clipTimestamp = -1;
+    private boolean clipUsed;
     private boolean crossWindowBlur;
     private boolean russian;
     private boolean shifted;
@@ -151,6 +154,8 @@ public final class FrostInputService extends InputMethodService {
             clipboard.addPrimaryClipChangedListener(clipboardListener);
             clipboardListening = true;
         }
+        pendingClip = null;
+        if (hasSuggestionStrip()) rememberCurrentClip();
         updateGlass();
         drawKeys();
     }
@@ -410,6 +415,7 @@ public final class FrostInputService extends InputMethodService {
 
     void clearClipHistory() {
         clips.clear();
+        pendingClip = null;
         ignoreCurrentClip = true;
         drawKeys();
     }
@@ -440,22 +446,32 @@ public final class FrostInputService extends InputMethodService {
     }
 
     private void captureClipboard() {
+        if (!clipboardListening) return;
         ignoreCurrentClip = false;
-        if (clipboardListening && rememberCurrentClip() && isClipboardOpen()) drawKeys();
+        if (rememberCurrentClip() && isClipboardOpen()) drawKeys();
+        else scheduleSuggestions();
     }
 
     private boolean rememberCurrentClip() {
-        if (ignoreCurrentClip || !canKeepClipHistory()) return false;
+        pendingClip = null;
+        if (!canKeepClipHistory()) return false;
         ClipDescription description = clipboard.getPrimaryClipDescription();
         if (description == null || !description.hasMimeType("text/*") || isSensitive(description)) {
             return false;
         }
+        if (ignoreCurrentClip && description.getTimestamp() == clipTimestamp) return false;
         ClipData clip = clipboard.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0 || isSensitive(clip.getDescription())) return false;
         CharSequence value = clip.getItemAt(0).getText();
         if (TextUtils.isEmpty(value) || value.length() > MAX_CLIP_LENGTH) return false;
         String text = value.toString();
-        if (!clips.isEmpty() && clips.get(0).equals(text)) return false;
+        long timestamp = clip.getDescription().getTimestamp();
+        boolean sameText = !clips.isEmpty() && clips.get(0).equals(text);
+        if (!sameText || timestamp != clipTimestamp) clipUsed = false;
+        ignoreCurrentClip = false;
+        clipTimestamp = timestamp;
+        if (!clipUsed && !text.trim().isEmpty()) pendingClip = text;
+        if (sameText) return false;
         clips.remove(text);
         clips.add(0, text);
         if (clips.size() > MAX_CLIPS) clips.remove(MAX_CLIPS);
@@ -529,11 +545,29 @@ public final class FrostInputService extends InputMethodService {
         if (dictionary == null || !isInputViewShown() || keyboard == null
                 || isClipboardOpen() || !hasSuggestionStrip()) return;
         WordContext current = readWordContext(getCurrentInputConnection());
-        if (current == null) {
+        if (current != null && current.prefix.isEmpty() && pendingClip != null && canKeepClipHistory()) {
+            keyboard.showPasteSuggestion(pendingClip, animate);
+        } else if (current == null) {
             keyboard.showSuggestions("", Collections.emptyList(), animate);
         } else {
             keyboard.showSuggestions(current.prefix, dictionary.find(current.prefix, russian, capsLock), animate);
         }
+    }
+
+    void pasteSuggestion(String text) {
+        if (!hasSuggestionStrip() || isClipboardOpen() || !canKeepClipHistory()) return;
+        InputConnection input = getCurrentInputConnection();
+        WordContext current = readWordContext(input);
+        // Recheck the clipboard and cursor in case the visible chip is stale.
+        rememberCurrentClip();
+        if (current != null && current.prefix.isEmpty() && text.equals(pendingClip)
+                && input.commitText(text, 1)) {
+            clipUsed = true;
+            pendingClip = null;
+            symbolBeforeSpace = false;
+            afterTyping();
+        }
+        refreshSuggestionsImmediately();
     }
 
     void pickSuggestion(String shownPrefix, String word) {

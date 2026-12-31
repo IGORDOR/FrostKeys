@@ -58,6 +58,7 @@ final class KeyboardView extends LinearLayout {
     private LinearLayout suggestionRow;
     private HorizontalScrollView suggestionsScroll;
     private String shownPrefix;
+    private boolean showingPaste;
     private List<String> shownSuggestions;
     private boolean keyVibration;
 
@@ -521,9 +522,20 @@ final class KeyboardView extends LinearLayout {
         return motion;
     }
 
+    void showPasteSuggestion(String text, boolean animate) {
+        showSuggestions("", java.util.Collections.singletonList(text), animate, true);
+    }
+
     void showSuggestions(String prefix, List<String> words, boolean animate) {
+        showSuggestions(prefix, words, animate, false);
+    }
+
+    private void showSuggestions(String prefix, List<String> words, boolean animate, boolean paste) {
         if (suggestionRow == null) return;
-        boolean prefixChanged = !prefix.equals(shownPrefix);
+        boolean changedMode = showingPaste != paste;
+        showingPaste = paste;
+        if (changedMode) shownSuggestions = null;
+        boolean prefixChanged = changedMode || !prefix.equals(shownPrefix);
         shownPrefix = prefix;
         if (words.equals(shownSuggestions)) return;
 
@@ -549,13 +561,17 @@ final class KeyboardView extends LinearLayout {
             if (prefixChanged) suggestionsScroll.scrollTo(0, 0);
             for (int i = retained; i < words.size(); i++) {
                 String word = words.get(i);
-                TextView suggestion = label(suggestionRow, word, word, 1, true, 14,
-                        () -> ime.pickSuggestion(shownPrefix, word));
+                String preview = paste ? word.substring(0, Math.min(120, word.length()))
+                        .replace('\n', ' ').replace('\r', ' ') : word;
+                String title = paste ? getResources().getString(R.string.paste) + " · " + preview : word;
+                TextView suggestion = label(suggestionRow, title, title, 1, true, 14,
+                        paste ? () -> ime.pasteSuggestion(word) : () -> ime.pickSuggestion(shownPrefix, word));
                 suggestion.setEllipsize(TextUtils.TruncateAt.END);
                 suggestion.setPadding(dp(6), 0, dp(6), 0);
                 LayoutParams params = (LayoutParams) suggestion.getLayoutParams();
                 int textWidth = Math.round(suggestion.getPaint().measureText(word));
                 params.width = Math.max(dp(100), Math.min(dp(164), textWidth + dp(20)));
+                if (paste) params.width = Math.max(dp(100), getWidth() - getPaddingLeft() - getPaddingRight() - dp(4));
                 params.weight = 0;
                 suggestion.setLayoutParams(params);
             }
