@@ -28,7 +28,7 @@ final class KeyboardThemes {
 
     private static final String[] KEYS = {"palette", "theme_color", "keys_width", "keys_height", "keys_gap",
             "keys_font", "keys_corners", "theme_mode", "theme_glass", "theme_border",
-            "theme_photo", "theme_shade", "theme_fill", "theme_enter_fill", "theme_suggestion_fill"};
+            "theme_photo", "theme_shade", "theme_fill", "theme_enter_fill", "theme_language_fill", "theme_delete_fill", "theme_symbols_fill", "theme_suggestion_fill"};
     private final SharedPreferences prefs;
     private final Context context;
 

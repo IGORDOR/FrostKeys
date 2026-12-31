@@ -121,6 +121,9 @@
     <string name="glass_effect">Frosted glass</string>
     <string name="key_fill">Key backgrounds</string>
     <string name="enter_fill">Enter key background</string>
+    <string name="language_fill">Language key background</string>
+    <string name="delete_fill">Backspace key background</string>
+    <string name="symbols_fill">\?123 key background</string>
     <string name="suggestion_fill">Suggestion backgrounds</string>
     <string name="key_border">Key borders</string>
     <string name="photo_shade">Background tint</string>

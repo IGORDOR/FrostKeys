@@ -25,7 +25,7 @@ final class FrostColors {
 
     final Palette keyboardPalette;
     final int keyboardSeed;
-    final boolean dark, glass, borders, fillKeys, fillEnter, fillSuggestions;
+    final boolean dark, glass, borders, fillKeys, fillEnter, fillLanguage, fillDelete, fillSymbols, fillSuggestions;
     final int surface, raised, text, muted, outline, primary, onPrimary, accent, onAccent;
     final int panelStart, panelEnd, key;
 
@@ -34,6 +34,9 @@ final class FrostColors {
         glass = prefs.getBoolean("theme_glass", true);
         borders = prefs.getBoolean("theme_border", true);
         fillKeys = prefs.getBoolean("theme_fill", true);
+        fillSymbols = prefs.getBoolean("theme_symbols_fill", fillKeys);
+        fillDelete = prefs.getBoolean("theme_delete_fill", fillKeys);
+        fillLanguage = prefs.getBoolean("theme_language_fill", fillKeys);
         fillEnter = prefs.getBoolean("theme_enter_fill", fillKeys);
         fillSuggestions = prefs.getBoolean("theme_suggestion_fill", true);
         boolean keyboard = context instanceof FrostInputService;

@@ -311,7 +311,7 @@ final class KeyboardView extends LinearLayout {
             if (!numeric && i == 2) {
                 if (symbols) {
                     label(letters, page == 0 ? "=\\<" : "?123", getResources().getString(R.string.next_page_of_symbols),
-                            1.28f, true, 14, ime::shift);
+                            1.28f, true, 14, colors.fillSymbols, ime::shift);
                 } else {
                     Icon shiftIcon = caps ? Icon.CAPS : Icon.SHIFT;
                     String shiftLabel = caps ? getResources().getString(R.string.turn_off_caps_lock)
@@ -361,7 +361,7 @@ final class KeyboardView extends LinearLayout {
             repeatDelete(icon(bottom, Icon.DELETE, getResources().getString(R.string.delete), 0.75f, true, false, ime::delete));
         } else {
             label(bottom, symbols ? (russian ? "АБВ" : "ABC") : "?123",
-                    symbols ? getResources().getString(R.string.letters) : getResources().getString(R.string.numbers_and_symbols), 1.27f, true, 14, ime::toggleSymbols);
+                    symbols ? getResources().getString(R.string.letters) : getResources().getString(R.string.numbers_and_symbols), 1.27f, true, 14, colors.fillSymbols, ime::toggleSymbols);
             View language = icon(bottom, Icon.LANGUAGE, getResources().getString(R.string.switch_language), 1, true, false,
                     ime::switchLanguage);
             language.setOnLongClickListener(view -> {
@@ -768,6 +768,11 @@ final class KeyboardView extends LinearLayout {
 
     private KeyLabel label(LinearLayout row, String text, String description, float weight,
             boolean tonal, int size, Runnable action) {
+        return label(row, text, description, weight, tonal, size, colors.fillKeys, action);
+    }
+
+    private KeyLabel label(LinearLayout row, String text, String description, float weight,
+            boolean tonal, int size, boolean filled, Runnable action) {
         KeyLabel key = new KeyLabel(getContext());
         key.setText(text);
         int sp = size == 21 ? fontSize : size;
@@ -780,7 +785,7 @@ final class KeyboardView extends LinearLayout {
         }
         boolean clearSuggestion = row == suggestionRow && !colors.fillSuggestions;
         if (clearSuggestion) tonal = false;
-        if (row.getParent() == this && (!colors.borders || !colors.fillKeys)) tonal = false;
+        if (row.getParent() == this && (!colors.borders || !filled)) tonal = false;
         key.setTextColor(tonal ? colors.onAccent : colors.text);
         key.setTypeface(Typeface.create(size < 18 ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         key.setGravity(Gravity.CENTER);
@@ -789,7 +794,7 @@ final class KeyboardView extends LinearLayout {
             key.setTextColor(colors.muted);
         }
         addKey(row, key, description, weight, clearSuggestion ? Color.TRANSPARENT : tonal ? FrostColors.withAlpha(colors.accent, 188) : colors.key,
-                tonal ? colors.onAccent : colors.text, tonal ? 17 : 12, colors.fillKeys, action);
+                tonal ? colors.onAccent : colors.text, tonal ? 17 : 12, filled, action);
         return key;
     }
 
@@ -804,6 +809,8 @@ final class KeyboardView extends LinearLayout {
         }
         boolean filled = switch (icon) {
             case ENTER, SEARCH, CHECK -> colors.fillEnter;
+            case LANGUAGE -> colors.fillLanguage;
+            case DELETE -> colors.fillDelete;
             default -> colors.fillKeys;
         };
         boolean plain = weight > 0 && row.getParent() == this && (!colors.borders || !filled);
