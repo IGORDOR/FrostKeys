@@ -38,6 +38,9 @@ final class KeyboardView extends LinearLayout {
     private Panel currentPanel;
     private LinearLayout toolbar;
     private View outgoingToolbar;
+    private final List<View> typingRows = new ArrayList<>();
+    private final List<View> fadingRows = new ArrayList<>();
+    private static final String EXTRA_SYMBOLS = "№§€£¥₽×÷±°";
     private static final PathInterpolator TOOLBAR_EASING = new PathInterpolator(0.25f, 0f, 0.2f, 1f);
 
     enum Motion { NONE, SYMBOLS, SHIFT, LANGUAGE }
@@ -82,6 +85,7 @@ final class KeyboardView extends LinearLayout {
     @Override protected void onDetachedFromWindow() {
         dismissAlternate();
         currentPanel = null;
+        clearFadingRows();
         clearOutgoingToolbar();
         if (toolbar != null) toolbar.animate().cancel();
         super.onDetachedFromWindow();
@@ -110,6 +114,28 @@ final class KeyboardView extends LinearLayout {
         int navigation = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
         int gestures = insets.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom;
         return Math.max(navigation, gestures);
+    }
+
+    private void clearFadingRows() {
+        for (View row : fadingRows) {
+            row.animate().cancel();
+            getOverlay().remove(row);
+        }
+        fadingRows.clear();
+    }
+
+    private void fadePreviousRows() {
+        // Detached rows are visual only. New keys accept taps immediately.
+        for (View row : typingRows) {
+            if (row.getWidth() == 0) continue;
+            row.animate().cancel();
+            fadingRows.add(row);
+            getOverlay().add(row);
+            row.animate().alpha(0f).setDuration(150).withEndAction(() -> {
+                getOverlay().remove(row);
+                fadingRows.remove(row);
+            }).start();
+        }
     }
 
     private void clearOutgoingToolbar() {
@@ -182,6 +208,8 @@ final class KeyboardView extends LinearLayout {
     private void buildPanel(FrostColors palette, String[] rows, boolean russian, boolean uppercase,
             boolean caps, boolean symbols, boolean numeric, boolean phone, int page, Icon enter,
             String enterLabel, Motion motion) {
+        clearFadingRows();
+        if (!FrostColors.animations(getContext()) || !isShown()) motion = Motion.NONE;
         boolean clipboardOpen = ime.isClipboardOpen();
         boolean showSuggestions = !clipboardOpen && ime.hasSuggestionStrip();
         boolean vibration = ime.isKeyVibrationEnabled();
@@ -198,6 +226,8 @@ final class KeyboardView extends LinearLayout {
         for (int i = getChildCount() - 1; i >= 0; i--) {
             if (getChildAt(i) != suggestionsScroll) removeViewAt(i);
         }
+        if (motion == Motion.SYMBOLS) fadePreviousRows();
+        typingRows.clear();
         boolean compact = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
         var prefs = ime.getSharedPreferences("settings", 0);
@@ -207,7 +237,7 @@ final class KeyboardView extends LinearLayout {
         fontSize = prefs.getInt("keys_font", 21);
         cornerScale = prefs.getInt("keys_corners", 100) / 100f;
 
-        boolean numberRow = !numeric && !symbols && prefs.getBoolean("keys_number_row", false);
+        boolean numberRow = !numeric && prefs.getBoolean("keys_number_row", false);
         int digitHeight = numberRow ? Math.round(keyHeight * 0.85f) : 0;
         int extraHeight = digitHeight + (ime.reservesSuggestionSpace() ? (compact ? 30 : 36) : 0);
         int status = ime.voiceStatus();
@@ -264,16 +294,13 @@ final class KeyboardView extends LinearLayout {
             }
         }
 
-        if (!FrostColors.animations(getContext()) || !isShown()) motion = Motion.NONE;
         List<KeyLabel> rising = motion == Motion.SHIFT ? new ArrayList<>() : null;
         for (int i = 0; i < rows.length; i++) {
             LinearLayout letters = row(keyHeight);
+            typingRows.add(letters);
             if (motion == Motion.SYMBOLS) {
-                // Animate only the new rows so taps work immediately and the toolbar stays still.
-                letters.setAlpha(0.35f);
-                letters.setTranslationY(dp(7) * (symbols && page == 0 ? 1 : -1));
-                letters.animate().alpha(1f).translationY(0f).setDuration(160)
-                        .setInterpolator(RELEASE_EASING).start();
+                letters.setAlpha(0f);
+                letters.animate().alpha(1f).setDuration(190).setInterpolator(RELEASE_EASING).start();
             }
             if (motion == Motion.LANGUAGE && !symbols && !numeric) {
                 letters.setAlpha(0.45f);
@@ -293,7 +320,8 @@ final class KeyboardView extends LinearLayout {
                 }
             }
 
-            String values = rows[i];
+            // The fixed number row already provides all ten digits on the first page.
+            String values = numberRow && symbols && page == 0 && i == 0 ? EXTRA_SYMBOLS : rows[i];
             if (i == 1 && !russian && !symbols && !numeric) {
                 letters.setPadding(dp(14), 0, dp(14), 0);
             }

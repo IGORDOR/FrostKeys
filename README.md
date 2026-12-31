@@ -29,7 +29,7 @@ The interface follows your device language. Russian devices use Russian labels. 
 
 On Android 13 and later, enable themed icons in a compatible launcher to match the Frost Keys icon to your Material You palette.
 
-The keyboard uses a soft wash of blurred color. When Android disables background blur, the panel becomes opaque. Each settings section opens on its own screen. Android 15 supports a preview of the previous screen during the back gesture. Under **Appearance**, enable **Number row** for a dedicated 1–0 row on both alphabet layouts, or choose Material You or one of five accent colors. In **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Choose key sounds and vibration independently under **Sound and vibration**. Key sounds are off by default. Open **Accessibility** to disable keyboard animations. **About** shows the installed version and a link to this project.
+The keyboard uses a soft wash of blurred color. When Android disables background blur, the panel becomes opaque. Each settings section opens on its own screen. Android 15 supports a preview of the previous screen during the back gesture. Under **Appearance**, enable **Number row** for a fixed 1–0 row across letters and both symbol pages, or choose Material You or one of five accent colors. In **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Choose key sounds and vibration independently under **Sound and vibration**. Key sounds are off by default. Open **Accessibility** to disable keyboard animations. **About** shows the installed version and a link to this project.
 
 ## Build a debug APK
 
