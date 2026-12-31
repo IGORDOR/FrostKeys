@@ -120,6 +120,8 @@
     <string name="theme_background">Фон и клавиши</string>
     <string name="glass_effect">Матовое стекло</string>
     <string name="key_fill">Заливка клавиш</string>
+    <string name="enter_fill">Заливка Enter</string>
+    <string name="suggestion_fill">Заливка подсказок</string>
     <string name="key_border">Обводка клавиш</string>
     <string name="photo_shade">Затемнение или осветление фона</string>
     <string name="remove_photo">Убрать изображение</string>

@@ -25,7 +25,7 @@ final class FrostColors {
 
     final Palette keyboardPalette;
     final int keyboardSeed;
-    final boolean dark, glass, borders, fillKeys;
+    final boolean dark, glass, borders, fillKeys, fillEnter, fillSuggestions;
     final int surface, raised, text, muted, outline, primary, onPrimary, accent, onAccent;
     final int panelStart, panelEnd, key;
 
@@ -34,6 +34,8 @@ final class FrostColors {
         glass = prefs.getBoolean("theme_glass", true);
         borders = prefs.getBoolean("theme_border", true);
         fillKeys = prefs.getBoolean("theme_fill", true);
+        fillEnter = prefs.getBoolean("theme_enter_fill", fillKeys);
+        fillSuggestions = prefs.getBoolean("theme_suggestion_fill", true);
         boolean keyboard = context instanceof FrostInputService;
         String mode = keyboard ? prefs.getString("theme_mode", "auto") : "auto";
         dark = mode.equals("dark") || mode.equals("auto") && (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
@@ -112,9 +114,9 @@ final class FrostColors {
         return shape;
     }
 
-    Drawable glassKey(Context context, int color, int ink, float radius) {
+    Drawable glassKey(Context context, int color, int ink, float radius, boolean filled) {
         // Borderless keys share one flat surface, including action keys.
-        if (!borders) return ripple(context, fillKeys ? (glass ? key : withAlpha(key, 255))
+        if (!borders) return ripple(context, filled ? (glass ? key : withAlpha(key, 255))
                 : Color.TRANSPARENT, ink, radius, 64);
         int alpha = Color.alpha(color);
         int highlight = withAlpha(mix(color, Color.WHITE, dark ? 0.07f : 0.14f),
@@ -123,7 +125,7 @@ final class FrostColors {
         GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {highlight, color, shade});
         if (!glass) face.setColor(withAlpha(color, 255));
-        if (!fillKeys) face.setColor(Color.TRANSPARENT);
+        if (!filled) face.setColor(Color.TRANSPARENT);
         face.setCornerRadius(dp(context, radius));
         int border = dark ? withAlpha(Color.WHITE, 32) : withAlpha(text, 104);
         face.setStroke(Math.max(1, dp(context, dark ? 0.5f : 1f)), border);

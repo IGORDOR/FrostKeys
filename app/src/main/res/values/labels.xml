@@ -120,6 +120,8 @@
     <string name="theme_background">Background and keys</string>
     <string name="glass_effect">Frosted glass</string>
     <string name="key_fill">Key backgrounds</string>
+    <string name="enter_fill">Enter key background</string>
+    <string name="suggestion_fill">Suggestion backgrounds</string>
     <string name="key_border">Key borders</string>
     <string name="photo_shade">Background tint</string>
     <string name="remove_photo">Remove image</string>

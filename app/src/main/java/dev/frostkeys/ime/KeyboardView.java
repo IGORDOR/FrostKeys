@@ -778,6 +778,8 @@ final class KeyboardView extends LinearLayout {
             key.setAutoSizeTextTypeUniformWithConfiguration(8, sp, 1,
                     android.util.TypedValue.COMPLEX_UNIT_SP);
         }
+        boolean clearSuggestion = row == suggestionRow && !colors.fillSuggestions;
+        if (clearSuggestion) tonal = false;
         if (row.getParent() == this && (!colors.borders || !colors.fillKeys)) tonal = false;
         key.setTextColor(tonal ? colors.onAccent : colors.text);
         key.setTypeface(Typeface.create(size < 18 ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
@@ -786,8 +788,8 @@ final class KeyboardView extends LinearLayout {
         if (text.equals("Русский") || text.equals("English")) {
             key.setTextColor(colors.muted);
         }
-        addKey(row, key, description, weight, tonal ? FrostColors.withAlpha(colors.accent, 188) : colors.key,
-                tonal ? colors.onAccent : colors.text, tonal ? 17 : 12, action);
+        addKey(row, key, description, weight, clearSuggestion ? Color.TRANSPARENT : tonal ? FrostColors.withAlpha(colors.accent, 188) : colors.key,
+                tonal ? colors.onAccent : colors.text, tonal ? 17 : 12, colors.fillKeys, action);
         return key;
     }
 
@@ -800,18 +802,22 @@ final class KeyboardView extends LinearLayout {
             fill = Color.TRANSPARENT;
             ink = colors.muted;
         }
-        boolean plain = weight > 0 && row.getParent() == this && (!colors.borders || !colors.fillKeys);
+        boolean filled = switch (icon) {
+            case ENTER, SEARCH, CHECK -> colors.fillEnter;
+            default -> colors.fillKeys;
+        };
+        boolean plain = weight > 0 && row.getParent() == this && (!colors.borders || !filled);
         if (plain) ink = colors.text;
         IconView key = new IconView(icon, ink);
         if (plain && primary && (icon == Icon.SHIFT || icon == Icon.CAPS)) {
             key.paint.setStyle(Paint.Style.FILL_AND_STROKE);
         }
-        addKey(row, key, description, weight, fill, ink, primary ? 21 : 18, action);
+        addKey(row, key, description, weight, fill, ink, primary ? 21 : 18, filled, action);
         return key;
     }
 
     private void addKey(LinearLayout row, View key, String description, float weight, int fill,
-            int ink, int radius, Runnable action) {
+            int ink, int radius, boolean filled, Runnable action) {
         LayoutParams params = new LayoutParams(0, LayoutParams.MATCH_PARENT, weight == 0 ? 1f : weight);
         if (weight == 0 || row.getParent() != this) {
             params.setMargins(dp(2), dp(3), dp(2), dp(3));
@@ -821,7 +827,7 @@ final class KeyboardView extends LinearLayout {
         }
         row.addView(key, params);
         key.setBackground(weight > 0 && row.getParent() == this
-                ? colors.glassKey(getContext(), fill, ink, radius)
+                ? colors.glassKey(getContext(), fill, ink, radius, filled)
                 : FrostColors.ripple(getContext(), fill, ink, radius, 64));
         if (FrostColors.animations(getContext())) key.setStateListAnimator(keyPressMotion());
         key.setSoundEffectsEnabled(false);

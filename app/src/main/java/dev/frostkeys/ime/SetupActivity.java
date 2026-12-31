@@ -547,6 +547,8 @@ public class SetupActivity extends Activity {
         add(background, text(getString(R.string.theme_background), 16, colors.text, true), 0);
         add(background, preferenceSwitch(getString(R.string.glass_effect), "theme_glass", true), 4);
         add(background, preferenceSwitch(getString(R.string.key_fill), "theme_fill", true), 0);
+        add(background, preferenceSwitch(getString(R.string.enter_fill), "theme_enter_fill", prefs.getBoolean("theme_fill", true)), 0);
+        add(background, preferenceSwitch(getString(R.string.suggestion_fill), "theme_suggestion_fill", true), 0);
         add(background, preferenceSwitch(getString(R.string.key_border), "theme_border", true), 0);
         String photo = prefs.getString("theme_photo", "");
         if (!photo.isEmpty()) {
@@ -840,8 +842,13 @@ public class SetupActivity extends Activity {
         control.setText(title);
         var preferences = getSharedPreferences("settings", MODE_PRIVATE);
         control.setChecked(preferences.getBoolean(key, defaultValue));
-        control.setOnCheckedChangeListener((view, enabled) ->
-                preferences.edit().putBoolean(key, enabled).apply());
+        control.setOnCheckedChangeListener((view, enabled) -> {
+                var edit = preferences.edit();
+            if (key.equals("theme_fill") && !preferences.contains("theme_enter_fill")) {
+                edit.putBoolean("theme_enter_fill", preferences.getBoolean("theme_fill", true));
+            }
+            edit.putBoolean(key, enabled).apply();
+        });
         return control;
     }
 
