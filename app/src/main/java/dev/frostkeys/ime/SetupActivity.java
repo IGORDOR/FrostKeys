@@ -380,9 +380,9 @@ public class SetupActivity extends Activity {
         add(about, text(getString(R.string.about_details), 15, colors.muted, false), 8);
         add(about, button("GitHub", false, v -> {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/IGORDOR/FrostKeys")));
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/IGORDOR/MaterialKeyboard")));
             } catch (android.content.ActivityNotFoundException ignored) {
-                android.widget.Toast.makeText(this, "github.com/IGORDOR/FrostKeys", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, "github.com/IGORDOR/MaterialKeyboard", android.widget.Toast.LENGTH_LONG).show();
             }
         }), 12);
     }

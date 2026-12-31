@@ -1,6 +1,6 @@
 # Material Keyboard
 
-After each completed app change, publish an APK to IGORDOR/FrostKeys on GitHub Releases without asking again unless the user specifies otherwise.
+After each completed app change, publish an APK to IGORDOR/MaterialKeyboard on GitHub Releases without asking again unless the user specifies otherwise.
 
 - Test the changes, increment versionCode, and match versionName to the new tag without the leading v.
 - Push to main and run release.yml with the new tag. Mark debug builds as prereleases.

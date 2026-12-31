@@ -4,7 +4,7 @@ Material Keyboard is a Russian and English keyboard for Android 8.0 and later. I
 
 ## Get started
 
-1. Download `MaterialKeyboard.apk` from [Releases](https://github.com/IGORDOR/FrostKeys/releases), install it, and open Material Keyboard.
+1. Download `MaterialKeyboard.apk` from [Releases](https://github.com/IGORDOR/MaterialKeyboard/releases), install it, and open Material Keyboard.
 2. On the first launch, tap **Enable in Android** and turn on Material Keyboard in the system keyboard list.
 3. Return to the app, tap **Select Material Keyboard**, and choose Material Keyboard. The main menu opens automatically.
 
