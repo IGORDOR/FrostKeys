@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,7 +34,7 @@ final class WordSuggestions {
             if (!validEntry(entry)) continue;
             String lookup = entry.toLowerCase(Locale.ROOT).replace('ё', 'е');
             personal.computeIfAbsent(lookup.charAt(0), key -> new ArrayList<>())
-                    .add(new Word(entry, lookup));
+                    .add(new Word(entry, lookup, false));
         }
     }
 
@@ -43,12 +45,21 @@ final class WordSuggestions {
     private final Map<Character, List<Word>> english;
 
     WordSuggestions(Resources resources) {
-        russian = load(resources, R.raw.words_ru, true);
-        english = load(resources, R.raw.words_en, false);
+        Set<String> countries = new HashSet<>();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                resources.openRawResource(R.raw.country_names), StandardCharsets.UTF_8))) {
+            for (String name = reader.readLine(); name != null; name = reader.readLine()) {
+                countries.add(name);
+            }
+        } catch (IOException ignored) {
+            // Keep ordinary word completion available.
+        }
+        russian = load(resources, R.raw.words_ru, true, countries);
+        english = load(resources, R.raw.words_en, false, countries);
     }
 
     private static Map<Character, List<Word>> load(Resources resources, int resourceId,
-            boolean useRussian) {
+            boolean useRussian, Set<String> countries) {
         Map<Character, List<Word>> words = new HashMap<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 resources.openRawResource(resourceId), StandardCharsets.UTF_8))) {
@@ -56,7 +67,7 @@ final class WordSuggestions {
                 if (word.isEmpty()) continue;
                 String lookup = useRussian ? word.replace('ё', 'е') : word;
                 words.computeIfAbsent(lookup.charAt(0), initial -> new ArrayList<>())
-                        .add(new Word(word, lookup));
+                        .add(new Word(word, lookup, countries.contains(word)));
             }
         } catch (IOException ignored) {
             // The input method can still type if the dictionary is unavailable.
@@ -84,6 +95,7 @@ final class WordSuggestions {
         List<String> matches = new ArrayList<>(LIMIT);
         boolean keepYo = lower.indexOf('ё') >= 0;
         for (Word word : words) {
+            if (word.country && word.lookup.length() - query.length() > 2) continue;
             if (word.lookup.equals(query)) {
                 if (word.text.equals(lower) && !matches.contains(lower)) {
                     matches.add(0, lower);
@@ -99,7 +111,7 @@ final class WordSuggestions {
 
         if (query.length() >= 3 && matches.size() < VISIBLE_SUGGESTIONS) {
             for (Word word : words) {
-                if (oneEditAway(query, word.lookup) && !matches.contains(word.text)) {
+                if (!word.country && oneEditAway(query, word.lookup) && !matches.contains(word.text)) {
                     matches.add(word.text);
                     if (matches.size() == VISIBLE_SUGGESTIONS) break;
                 }
@@ -154,7 +166,10 @@ final class WordSuggestions {
         final String text;
         final String lookup;
 
-        Word(String text, String lookup) {
+        final boolean country;
+
+        Word(String text, String lookup, boolean country) {
+            this.country = country;
             this.text = text;
             this.lookup = lookup;
         }
