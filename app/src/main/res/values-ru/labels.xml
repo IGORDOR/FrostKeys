@@ -86,7 +86,7 @@
     <string name="number_row">Ряд с цифрами</string>
     <string name="navigate_back">Назад</string>
     <string-array name="section_summaries">
-        <item>Цвета, ряд с цифрами и размеры клавиш</item>
+        <item>Темы, верхняя панель и ряд с цифрами</item>
         <item>Звук клавиш и вибрация</item>
         <item>Личные слова для подсказок</item>
         <item>Анимации клавиатуры</item>
@@ -105,4 +105,39 @@
     <string name="toolbar_up">Выше в списке — %1$s</string>
     <string name="toolbar_down">Ниже в списке — %1$s</string>
     <string name="toolbar_reset">Сбросить настройки панели</string>
+    <string-array name="theme_modes"><item>Автоматическая</item><item>Светлая</item><item>Тёмная</item></string-array>
+    <string name="themes">Темы</string>
+    <string name="themes_summary">Цвета, фон и размеры клавиш</string>
+    <string name="my_theme">Моя тема</string>
+    <string name="create_theme">Создать тему</string>
+    <string name="theme_active">Текущая тема</string>
+    <string name="edit_theme">Применить и изменить</string>
+    <string name="theme_name">Название темы</string>
+    <string name="rename_theme">Переименовать</string>
+    <string name="name_taken">Это название уже занято</string>
+    <string name="theme_live">Изменения сохраняются автоматически. Нажмите на клавиатуру внизу, чтобы проверить тему.</string>
+    <string name="theme_mode">Тема</string>
+    <string name="theme_background">Фон и клавиши</string>
+    <string name="glass_effect">Матовое стекло</string>
+    <string name="key_fill">Заливка клавиш</string>
+    <string name="key_border">Обводка клавиш</string>
+    <string name="photo_shade">Затемнение или осветление фона</string>
+    <string name="remove_photo">Убрать изображение</string>
+    <string name="choose_photo">Выбрать изображение</string>
+    <string name="delete_theme">Удалить тему «%1$s»?</string>
+    <string name="photo_error">Не удалось открыть изображение</string>
+    <string-array name="theme_presets">
+        <item>Автоматическая</item>
+        <item>Светлая</item>
+        <item>Тёмная</item>
+        <item>Матовая автоматическая</item>
+        <item>Матовая светлая</item>
+        <item>Матовая тёмная</item>
+    </string-array>
+    <string name="new_theme_hint">Новая тема</string>
+    <string name="theme_create_action">Создать</string>
+    <string name="theme_save_action">Сохранить</string>
+    <string name="custom_color">Свой цвет</string>
+    <string name="invalid_rgb">RGB — от 0 до 255 для каждого канала</string>
+    <string name="invalid_hex">Введите 6 знаков HEX, например #6750A4</string>
 </resources>

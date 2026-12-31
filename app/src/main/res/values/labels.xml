@@ -86,7 +86,7 @@
     <string name="number_row">Number row</string>
     <string name="navigate_back">Back</string>
     <string-array name="section_summaries">
-        <item>Colors, number row and key size</item>
+        <item>Themes, toolbar and number row</item>
         <item>Key sounds and haptics</item>
         <item>Personal words for suggestions</item>
         <item>Keyboard animations</item>
@@ -105,4 +105,39 @@
     <string name="toolbar_up">Move %1$s up</string>
     <string name="toolbar_down">Move %1$s down</string>
     <string name="toolbar_reset">Reset toolbar</string>
+    <string-array name="theme_modes"><item>Automatic</item><item>Light</item><item>Dark</item></string-array>
+    <string name="themes">Themes</string>
+    <string name="themes_summary">Colors, background and key size</string>
+    <string name="my_theme">My theme</string>
+    <string name="create_theme">Create theme</string>
+    <string name="theme_active">Active theme</string>
+    <string name="edit_theme">Apply and edit</string>
+    <string name="theme_name">Theme name</string>
+    <string name="rename_theme">Rename</string>
+    <string name="name_taken">Name already in use</string>
+    <string name="theme_live">Changes are saved automatically. Tap the keyboard button below to try your theme.</string>
+    <string name="theme_mode">Theme</string>
+    <string name="theme_background">Background and keys</string>
+    <string name="glass_effect">Frosted glass</string>
+    <string name="key_fill">Key backgrounds</string>
+    <string name="key_border">Key borders</string>
+    <string name="photo_shade">Background tint</string>
+    <string name="remove_photo">Remove image</string>
+    <string name="choose_photo">Choose image</string>
+    <string name="delete_theme">Delete theme “%1$s”?</string>
+    <string name="photo_error">Could not open image</string>
+    <string-array name="theme_presets">
+        <item>Automatic</item>
+        <item>Light</item>
+        <item>Dark</item>
+        <item>Frosted automatic</item>
+        <item>Frosted light</item>
+        <item>Frosted dark</item>
+    </string-array>
+    <string name="new_theme_hint">New theme</string>
+    <string name="theme_create_action">Create</string>
+    <string name="theme_save_action">Save</string>
+    <string name="custom_color">Custom color</string>
+    <string name="invalid_rgb">Enter a value from 0 to 255 for each RGB channel</string>
+    <string name="invalid_hex">Enter six HEX digits, for example #6750A4</string>
 </resources>

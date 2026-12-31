@@ -10,7 +10,7 @@ Material Keyboard is a Russian and English keyboard for Android 8.0 and later. I
 
 Open **Appearance → Toolbar** to hide or reorder toolbar buttons. Tap **Reset toolbar** to restore the original layout.
 
-Tap the floating keyboard button on the main screen or in any settings section to try typing. Closing the preview discards the text.
+Tap the floating keyboard button on the main screen or in the theme editor to try typing. Closing the preview discards the text.
 
 The interface follows your device language. Russian devices use Russian labels. Other devices use English. You can switch typing languages independently.
 
@@ -30,7 +30,9 @@ The interface follows your device language. Russian devices use Russian labels. 
 
 On Android 13 and later, enable themed icons in a compatible launcher to match the Material Keyboard icon to your Material You palette.
 
-The keyboard uses a soft wash of blurred color. When Android disables background blur, the panel becomes opaque. Each settings section opens on its own screen. Android 15 supports a preview of the previous screen during the back gesture. Under **Appearance**, enable **Number row** for a fixed 1–0 row across letters and both symbol pages, or choose Material You or one of five accent colors. In **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Choose key sounds and vibration independently under **Sound and vibration**. Key sounds are off by default. Open **Accessibility** to disable keyboard animations. **About** shows the installed version and a link to this project.
+Open **Appearance → Themes** to choose Automatic, Light or Dark with a solid or frosted background. Tap **+** to name a new theme. Changes apply immediately and save automatically. The theme editor includes light and dark modes, Material You and five accent colors, key sizes, fill, borders and frosted glass. Choose an image to use a private, resized copy as your keyboard background. Adjust the tint to keep labels readable. The toolbar and number row are shared across themes.
+
+The default keyboard uses a soft wash of blurred color. When Android disables background blur, the panel becomes opaque. Each settings section opens on its own screen. Android 15 supports a preview of the previous screen during the back gesture. Under **Appearance**, enable **Number row** for a fixed 1–0 row across letters and both symbol pages. In the theme editor under **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Choose key sounds and vibration independently under **Sound and vibration**. Key sounds are off by default. Open **Accessibility** to disable keyboard animations. **About** shows the installed version and a link to this project.
 
 ## Build a debug APK
 

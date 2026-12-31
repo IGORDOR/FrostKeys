@@ -52,7 +52,8 @@ public final class FrostInputService extends InputMethodService {
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
         if (WordSuggestions.PERSONAL_WORDS.equals(key)) {
             updatePersonalWords();
-        } else if ("palette".equals(key) || "disable_motion".equals(key)) {
+        } else if ("palette".equals(key) || "disable_motion".equals(key)
+                || (key != null && key.startsWith("theme_"))) {
             colors = new FrostColors(this);
             if (isInputViewShown()) {
                 updateGlass();
@@ -232,8 +233,15 @@ public final class FrostInputService extends InputMethodService {
         Window window = getWindow().getWindow();
         if (window == null) return;
 
-        boolean blur = Build.VERSION.SDK_INT >= 31 && crossWindowBlur;
-        window.setBackgroundDrawable(colors.frostedPanel(this, blur));
+        var photo = ThemePhoto.load(this, settings.getString("theme_photo", ""));
+        boolean blur = colors.glass && photo == null && Build.VERSION.SDK_INT >= 31 && crossWindowBlur;
+        window.setBackgroundDrawable(colors.glass ? colors.frostedPanel(this, blur)
+                : new android.graphics.drawable.ColorDrawable(colors.surface));
+        if (keyboard != null) {
+            int shade = settings.getInt("theme_shade", 45);
+            keyboard.setBackground(photo == null ? null : new ThemePhoto(photo,
+                    FrostColors.withAlpha(colors.surface, Math.round(shade * 2.55f))));
+        }
         if (window.getAttributes().format != PixelFormat.TRANSLUCENT) {
             window.setFormat(PixelFormat.TRANSLUCENT);
         }

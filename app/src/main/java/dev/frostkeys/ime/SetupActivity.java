@@ -42,12 +42,15 @@ public class SetupActivity extends Activity {
     private InputMethodManager keyboardManager;
     private TextView status;
     private ImageButton previewButton;
+    private KeyboardThemes themes;
+    private LinearLayout themeList;
     private LinearLayout home;
     private int displayedStep = -1;
     private static final String SETUP_COMPLETE = "setup_complete";
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        themes = new KeyboardThemes(this);
         colors = new FrostColors(this);
         keyboardManager = getSystemService(InputMethodManager.class);
 
@@ -66,12 +69,18 @@ public class SetupActivity extends Activity {
         if (this instanceof Section) {
             int index = getIntent().getIntExtra("section", -1);
             boolean toolbar = getIntent().getBooleanExtra("toolbar", false);
-            if (!toolbar && (index < 0 || index >= SECTIONS.length)) {
+            boolean list = getIntent().getBooleanExtra("themes", false);
+            String editor = getIntent().getStringExtra("editor");
+            if (editor != null && (!themes.custom(editor) || !themes.active().equals(editor))) {
                 finish();
                 return;
             }
-            int section = toolbar ? R.string.toolbar_title : SECTIONS[index];
-            String title = getString(section);
+            if (!toolbar && !list && editor == null && (index < 0 || index >= SECTIONS.length)) {
+                finish();
+                return;
+            }
+            int section = list || editor != null ? R.string.themes : toolbar ? R.string.toolbar_title : SECTIONS[index];
+            String title = editor == null ? getString(section) : themes.name(editor);
             setTitle(title);
             ImageButton back = new ImageButton(this);
             back.setImageResource(R.drawable.ic_back);
@@ -87,7 +96,9 @@ public class SetupActivity extends Activity {
             TextView heading = text(title, 28, colors.text, true);
             if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
             add(page, heading, 0);
-            if (toolbar) buildToolbarEditor(page);
+            if (list) buildThemes(page);
+            else if (editor != null) buildThemeEditor(page, editor);
+            else if (toolbar) buildToolbarEditor(page);
             else if (section == R.string.appearance) buildKeys(page);
             else if (section == R.string.sound_settings) buildFeedback(page);
             else if (section == R.string.accessibility) buildAccess(page);
@@ -125,10 +136,8 @@ public class SetupActivity extends Activity {
     }
 
     private void showKeyboardPreview() {
-        Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setTitle(R.string.preview_keyboard);
         LinearLayout panel = column();
+        Dialog dialog = materialDialog(getString(R.string.preview_keyboard), panel, true);
         panel.setPadding(dp(16), dp(12), dp(16), dp(12));
         EditText input = new EditText(this);
         input.setHint(R.string.preview_hint);
@@ -147,13 +156,7 @@ public class SetupActivity extends Activity {
                     v -> keyboardManager.showInputMethodPicker()), 8);
         }
         add(panel, button(getString(R.string.close_preview), true, v -> dialog.dismiss()), 8);
-        dialog.setContentView(panel);
-        dialog.setCanceledOnTouchOutside(true);
-        Window window = dialog.getWindow();
-        window.setGravity(Gravity.BOTTOM);
-        window.setBackgroundDrawable(FrostColors.shape(this, colors.surface, 24));
-        window.setLayout(Math.min(dp(540), getResources().getDisplayMetrics().widthPixels - dp(24)), -2);
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         input.requestFocus();
         dialog.show();
@@ -320,26 +323,277 @@ public class SetupActivity extends Activity {
         }
     }
 
-    private void buildKeys(LinearLayout page) {
+    private void appearanceEntry(LinearLayout page, int title, int summary, String destination) {
         LinearLayout entry = settingsGroup(page);
         entry.setOrientation(LinearLayout.HORIZONTAL);
         entry.setGravity(Gravity.CENTER_VERTICAL);
         entry.setMinimumHeight(dp(68));
         entry.setFocusable(true);
         entry.setOnClickListener(v -> startActivity(new Intent(this, Section.class)
-                .putExtra("toolbar", true)));
+                .putExtra(destination, true)));
         LinearLayout labels = column();
         labels.setPaddingRelative(dp(8), 0, dp(8), 0);
-        add(labels, text(getString(R.string.toolbar_title), 16, colors.text, true), 0);
-        add(labels, text(getString(R.string.toolbar_summary), 13, colors.muted, false), 3);
+        add(labels, text(getString(title), 16, colors.text, true), 0);
+        add(labels, text(getString(summary), 13, colors.muted, false), 3);
         entry.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView arrow = new ImageView(this);
         arrow.setImageResource(R.drawable.ic_forward);
         arrow.setColorFilter(colors.text);
         entry.addView(arrow, new LinearLayout.LayoutParams(dp(24), dp(24)));
 
-        add(settingsGroup(page), preferenceSwitch(getString(R.string.number_row), "keys_number_row", false), 0);
+    }
 
+    private void buildKeys(LinearLayout page) {
+        appearanceEntry(page, R.string.themes, R.string.themes_summary, "themes");
+        appearanceEntry(page, R.string.toolbar_title, R.string.toolbar_summary, "toolbar");
+        add(settingsGroup(page), preferenceSwitch(getString(R.string.number_row), "keys_number_row", false), 0);
+    }
+
+    private void buildThemes(LinearLayout page) {
+        previewButton.setImageResource(R.drawable.ic_add);
+        previewButton.setContentDescription(getString(R.string.create_theme));
+        previewButton.setTooltipText(previewButton.getContentDescription());
+        previewButton.setOnClickListener(v -> nameTheme(null));
+        themeList = column();
+        add(page, themeList, 0);
+    }
+
+    private void refreshThemes() {
+        themeList.removeAllViews();
+        for (String id : themes.ids()) {
+            boolean active = themes.active().equals(id);
+            LinearLayout card = settingsGroup(themeList);
+            if (active) {
+                GradientDrawable face = outlinedSurface(dp(24), dp(24));
+                face.setStroke(dp(2), colors.primary);
+                card.setBackground(face);
+            }
+            TextView select = text(themes.name(id), 17, colors.text, true);
+            select.setGravity(Gravity.CENTER_VERTICAL);
+            select.setMinHeight(dp(52));
+            select.setPaddingRelative(dp(8), 0, dp(8), 0);
+            select.setCompoundDrawablePadding(dp(12));
+            GradientDrawable dot = FrostColors.shape(this, themes.swatch(id, colors.primary), 16);
+            dot.setSize(dp(32), dp(32));
+            dot.setStroke(dp(1), colors.muted);
+            select.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+            select.setFocusable(true);
+            select.setOnClickListener(v -> {
+                themes.select(id);
+                recreate();
+            });
+            add(card, select, 0);
+            if (active) add(card, text(getString(R.string.theme_active), 14, colors.primary, true), 0);
+            if (themes.custom(id)) {
+                add(card, button(getString(R.string.edit_theme), false, v -> {
+                    themes.select(id);
+                    openThemeEditor();
+                }), 8);
+            }
+        }
+    }
+
+    private void openThemeEditor() {
+        startActivity(new Intent(this, Section.class).putExtra("editor", themes.active()));
+    }
+
+    private String nextThemeName() {
+        Set<String> taken = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (String id : themes.ids()) taken.add(themes.name(id));
+        String base = getString(R.string.new_theme_hint);
+        String candidate = base;
+        for (int n = 2; taken.contains(candidate); n++) candidate = base + " " + n;
+        return candidate;
+    }
+
+    private LinearLayout dialogPanel(String title) {
+        LinearLayout panel = column();
+        panel.setPadding(dp(24), dp(24), dp(24), dp(20));
+        add(panel, text(title, 23, colors.text, true), 0);
+        return panel;
+    }
+
+    private Dialog materialDialog(String title, LinearLayout panel, boolean bottom) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setTitle(title);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(panel);
+        dialog.setContentView(scroll);
+        dialog.setCanceledOnTouchOutside(true);
+        Window window = dialog.getWindow();
+        if (bottom) window.setGravity(Gravity.BOTTOM);
+        window.setBackgroundDrawable(FrostColors.shape(this, colors.raised, 28));
+        window.setLayout(Math.min(dp(bottom ? 540 : 420),
+                getResources().getDisplayMetrics().widthPixels - dp(bottom ? 24 : 40)), -2);
+        return dialog;
+    }
+
+    private void addDialogActions(LinearLayout panel, Dialog dialog, TextView save) {
+        LinearLayout actions = new LinearLayout(this);
+        TextView cancel = button(getString(android.R.string.cancel), false, v -> dialog.dismiss());
+        actions.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+        params.setMarginStart(dp(10));
+        actions.addView(save, params);
+        add(panel, actions, 22);
+    }
+
+    private void confirmThemeDeletion(String id) {
+        String title = getString(R.string.delete_theme, themes.name(id));
+        LinearLayout panel = dialogPanel(title);
+        Dialog dialog = materialDialog(title, panel, false);
+        TextView delete = button(getString(R.string.delete), true, v -> {
+            dialog.dismiss();
+            themes.delete(id);
+            finish();
+        });
+        int ink = colors.dark ? 0xff690005 : Color.WHITE;
+        delete.setTextColor(ink);
+        delete.setBackground(FrostColors.ripple(this, colors.dark ? 0xffffb4ab : 0xffba1a1a, ink, 24));
+        addDialogActions(panel, dialog, delete);
+        dialog.show();
+    }
+
+    private TextView inlineError(LinearLayout panel, EditText field) {
+        TextView error = text("", 13, colors.dark ? 0xffffb4ab : 0xffba1a1a, false);
+        error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        error.setVisibility(View.GONE);
+        add(panel, error, 6);
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                error.setVisibility(View.GONE);
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+        return error;
+    }
+
+    private void nameTheme(String id) {
+        EditText field = new EditText(this);
+        String title = getString(id == null ? R.string.create_theme : R.string.rename_theme);
+        LinearLayout panel = dialogPanel(title);
+        Dialog dialog = materialDialog(title, panel, false);
+        String suggestedName = id == null ? nextThemeName() : themes.name(id);
+        field.setHint(suggestedName);
+        field.setHintTextColor(colors.dark ? 0xffb8b8b8 : 0xff707070);
+        field.setTextColor(colors.text);
+        field.setTextSize(16);
+        field.setSingleLine();
+        field.setMinHeight(dp(56));
+        field.setPaddingRelative(dp(16), dp(10), dp(16), dp(10));
+        GradientDrawable face = FrostColors.shape(this, colors.surface, 16);
+        face.setStroke(dp(2), colors.primary);
+        field.setBackground(face);
+        field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});
+        if (id != null) {
+            field.setText(themes.name(id));
+            field.setSelectAllOnFocus(true);
+        }
+        add(panel, field, 20);
+        TextView error = inlineError(panel, field);
+        TextView save = button(getString(id == null ? R.string.theme_create_action
+                : R.string.theme_save_action), true, v -> {
+            String name = field.getText().toString().trim();
+            if (name.isEmpty()) name = suggestedName;
+            for (String other : themes.ids()) {
+                if (!other.equals(id) && name.equalsIgnoreCase(themes.name(other))) {
+                    error.setText(R.string.name_taken);
+                    error.setVisibility(View.VISIBLE);
+                    return;
+                }
+            }
+            dialog.dismiss();
+            if (id == null) {
+                themes.create(name);
+                openThemeEditor();
+            } else {
+                themes.rename(id, name);
+                recreate();
+            }
+        });
+        addDialogActions(panel, dialog, save);
+        field.setOnEditorActionListener((v, action, event) ->
+                action == EditorInfo.IME_ACTION_DONE && save.performClick());
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        field.requestFocus();
+        dialog.show();
+    }
+
+    private void buildThemeEditor(LinearLayout page, String id) {
+        add(page, text(getString(R.string.theme_live), 14, colors.muted, false), 8);
+        var prefs = getSharedPreferences("settings", MODE_PRIVATE);
+        LinearLayout mode = settingsGroup(page);
+        add(mode, text(getString(R.string.theme_mode), 16, colors.text, true), 0);
+        String[] names = getResources().getStringArray(R.array.theme_modes);
+        android.widget.RadioGroup group = new android.widget.RadioGroup(this);
+        for (int i = 0; i < names.length; i++) {
+            String value = KeyboardThemes.MODES[i];
+            var radio = new android.widget.RadioButton(this);
+            radio.setId(View.generateViewId());
+            radio.setText(names[i]);
+            radio.setTextColor(colors.text);
+            radio.setMinHeight(dp(48));
+            radio.setButtonTintList(ColorStateList.valueOf(colors.primary));
+            group.addView(radio);
+            if (value.equals(prefs.getString("theme_mode", "auto"))) group.check(radio.getId());
+            radio.setOnClickListener(v -> prefs.edit().putString("theme_mode", value).apply());
+        }
+        add(mode, group, 4);
+        LinearLayout background = settingsGroup(page);
+        add(background, text(getString(R.string.theme_background), 16, colors.text, true), 0);
+        add(background, preferenceSwitch(getString(R.string.glass_effect), "theme_glass", true), 4);
+        add(background, preferenceSwitch(getString(R.string.key_fill), "theme_fill", true), 0);
+        add(background, preferenceSwitch(getString(R.string.key_border), "theme_border", true), 0);
+        String photo = prefs.getString("theme_photo", "");
+        if (!photo.isEmpty()) {
+            ImageView image = new ImageView(this);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setImageBitmap(ThemePhoto.load(this, photo));
+            background.addView(image, new LinearLayout.LayoutParams(-1, dp(120)));
+            addSlider(background, getString(R.string.photo_shade), "theme_shade", 0, 100, 45, "%");
+            add(background, button(getString(R.string.remove_photo), false, v -> {
+                themes.setPhoto(id, "");
+                recreate();
+            }), 8);
+        }
+        add(background, button(getString(R.string.choose_photo), false, v -> {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE);
+            try { startActivityForResult(pick, 51); }
+            catch (android.content.ActivityNotFoundException e) { photoError(); }
+        }), 8);
+        buildThemeKeys(page);
+        add(page, button(getString(R.string.rename_theme), false, v -> nameTheme(id)), 14);
+        add(page, button(getString(R.string.delete), false, v -> confirmThemeDeletion(id)), 8);
+        add(page, button(getString(android.R.string.ok), true, v -> finish()), 8);
+    }
+
+    private void photoError() {
+        android.widget.Toast.makeText(this, R.string.photo_error, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != 51 || result != RESULT_OK || data == null || data.getData() == null) return;
+        String id = getIntent().getStringExtra("editor");
+        new Thread(() -> {
+            try {
+                String file = themes.importPhoto(data.getData());
+                runOnUiThread(() -> {
+                    themes.setPhoto(id, file);
+                    if (!isDestroyed() && !isFinishing()) recreate();
+                });
+            } catch (java.io.IOException | RuntimeException e) {
+                runOnUiThread(this::photoError);
+            }
+        }, "ThemeImport").start();
+    }
+
+    private void buildThemeKeys(LinearLayout page) {
         LinearLayout palette = settingsGroup(page);
         add(palette, text(getString(R.string.color_theme), 16, colors.text, true), 0);
         addPalettes(palette);
@@ -402,6 +656,7 @@ public class SetupActivity extends Activity {
                 | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_ACTION_DONE);
         field.setMinHeight(dp(56));
         add(form, field, 8);
+        TextView error = inlineError(form, field);
 
         LinearLayout list = settingsGroup(page);
         Set<String> words = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -411,9 +666,11 @@ public class SetupActivity extends Activity {
         TextView save = button(getString(R.string.add_word), true, v -> {
             String word = field.getText().toString().trim().replace('’', '\'');
             if (!WordSuggestions.validEntry(word)) {
-                field.setError(getString(R.string.invalid_word));
+                error.setText(R.string.invalid_word);
+                error.setVisibility(View.VISIBLE);
             } else if (!words.add(word)) {
-                field.setError(getString(R.string.duplicate_word));
+                error.setText(R.string.duplicate_word);
+                error.setVisibility(View.VISIBLE);
             } else {
                 field.setText("");
                 saveWords(list, words);
@@ -480,7 +737,14 @@ public class SetupActivity extends Activity {
 
     @Override public void onResume() {
         super.onResume();
-        if (colors.palette != new FrostColors(this).palette) {
+        String editor = getIntent().getStringExtra("editor");
+        if (this instanceof Section && editor != null && !editor.equals(themes.active())) {
+            finish();
+            return;
+        }
+        if (themeList != null) refreshThemes();
+        FrostColors current = new FrostColors(this);
+        if (colors.keyboardPalette != current.keyboardPalette || colors.keyboardSeed != current.keyboardSeed) {
             recreate();
             return;
         }
@@ -581,13 +845,38 @@ public class SetupActivity extends Activity {
         return control;
     }
 
+    private void chooseColor(int initial) {
+        String title = getString(R.string.custom_color);
+        LinearLayout panel = dialogPanel(title);
+        Dialog dialog = materialDialog(title, panel, false);
+        TextView save = button(getString(R.string.theme_save_action), true, null);
+        ColorPicker picker = new ColorPicker(this, colors, initial, save);
+        add(panel, picker, 10);
+        save.setOnClickListener(v -> {
+            getSharedPreferences("settings", MODE_PRIVATE).edit()
+                    .putInt("theme_color", picker.value())
+                    .putString("palette", FrostColors.Palette.CUSTOM.name()).apply();
+            dialog.dismiss();
+            recreate();
+        });
+        addDialogActions(panel, dialog, save);
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        picker.requestFocus();
+        dialog.show();
+    }
+
     private void addPalettes(LinearLayout parent) {
         String[] names = getResources().getStringArray(R.array.palette_names);
         for (FrostColors.Palette option : FrostColors.Palette.values()) {
-            boolean selected = colors.palette == option;
+            boolean selected = colors.keyboardPalette == option;
+            boolean custom = option == FrostColors.Palette.CUSTOM;
+            int shade = custom ? getSharedPreferences("settings", MODE_PRIVATE)
+                    .getInt("theme_color", colors.keyboardPalette == FrostColors.Palette.SYSTEM
+                            ? colors.primary : colors.keyboardSeed) : option.color;
             android.widget.RadioButton item = new android.widget.RadioButton(this);
             item.setChecked(selected);
-            item.setText(names[option.ordinal()]);
+            item.setText(custom ? getString(R.string.custom_color) : names[option.ordinal()]);
             item.setTextColor(colors.text);
             item.setTextSize(15);
             item.setMinHeight(dp(48));
@@ -599,13 +888,18 @@ public class SetupActivity extends Activity {
                 swatch = getDrawable(R.drawable.ic_android).mutate();
                 swatch.setTint(colors.dark ? 0xff77e3ae : 0xff126442);
             } else {
-                GradientDrawable dot = FrostColors.shape(this, option.color, 14);
+                GradientDrawable dot = FrostColors.shape(this, shade, 14);
                 dot.setSize(dp(26), dp(26));
                 dot.setStroke(dp(1), colors.outline);
                 swatch = dot;
             }
             item.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, swatch, null);
             item.setOnClickListener(v -> {
+                if (custom) {
+                    item.setChecked(selected);
+                    chooseColor(shade);
+                    return;
+                }
                 if (selected) return;
                 getSharedPreferences("settings", MODE_PRIVATE).edit().putString("palette", option.name()).apply();
                 recreate();

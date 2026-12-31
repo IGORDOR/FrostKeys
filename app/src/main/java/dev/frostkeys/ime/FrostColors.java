@@ -12,7 +12,7 @@ import android.os.Build;
 final class FrostColors {
     enum Palette {
         SYSTEM(0), OCEAN(0xff1956ad), FOREST(0xff126653), VIOLET(0xff7041a0),
-        ROSE(0xffa02e60), AMBER(0xff904608);
+        ROSE(0xffa02e60), AMBER(0xff904608), CUSTOM(0xff6750a4);
 
         final int color;
         Palette(int color) { this.color = color; }
@@ -23,31 +23,44 @@ final class FrostColors {
                 && !context.getSharedPreferences("settings", 0).getBoolean("disable_motion", false);
     }
 
-    final Palette palette;
-    final boolean dark;
+    final Palette keyboardPalette;
+    final int keyboardSeed;
+    final boolean dark, glass, borders, fillKeys;
     final int surface, raised, text, muted, outline, primary, onPrimary, accent, onAccent;
     final int panelStart, panelEnd, key;
 
     FrostColors(Context context) {
-        dark = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+        var prefs = context.getSharedPreferences("settings", 0);
+        glass = prefs.getBoolean("theme_glass", true);
+        borders = prefs.getBoolean("theme_border", true);
+        fillKeys = prefs.getBoolean("theme_fill", true);
+        boolean keyboard = context instanceof FrostInputService;
+        String mode = keyboard ? prefs.getString("theme_mode", "auto") : "auto";
+        dark = mode.equals("dark") || mode.equals("auto") && (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        palette = Palette.valueOf(context.getSharedPreferences("settings", 0)
-                .getString("palette", Palette.SYSTEM.name()));
+        keyboardPalette = Palette.valueOf(prefs.getString("palette", Palette.SYSTEM.name()));
+        keyboardSeed = keyboardPalette == Palette.CUSTOM
+                ? prefs.getInt("theme_color", keyboardPalette.color) : keyboardPalette.color;
+        // The editor displays the saved swatch but uses Android colors for its own controls.
+        Palette palette = keyboard ? keyboardPalette : Palette.SYSTEM;
+        int seed = keyboardSeed;
         surface = palette != Palette.SYSTEM
-                ? mix(dark ? 0xff16161a : 0xfffcfcfe, palette.color, 0.06f)
+                ? mix(dark ? 0xff16161a : 0xfffcfcfe, seed, 0.06f)
                 : dynamic(context, dark ? android.R.color.system_neutral1_900
                 : android.R.color.system_neutral1_10, dark ? 0xff16141d : 0xfffaf7ff);
-        raised = palette != Palette.SYSTEM ? mix(surface, dark ? Color.WHITE : palette.color, 0.07f) : dynamic(context, dark ? android.R.color.system_neutral2_800
+        raised = palette != Palette.SYSTEM ? mix(surface, dark ? Color.WHITE : seed, 0.07f) : dynamic(context, dark ? android.R.color.system_neutral2_800
                 : android.R.color.system_neutral2_50, dark ? 0xff292633 : 0xffeee8f6);
         text = palette != Palette.SYSTEM ? (dark ? 0xfff6f5fb : 0xff1a1921) : dynamic(context, dark ? android.R.color.system_neutral1_50
                 : android.R.color.system_neutral1_900, dark ? 0xfff0eafa : 0xff201a2a);
         muted = dark ? 0xffccc4d9 : 0xff51495e;
         outline = dark ? 0xff514960 : 0xffd9cfe5;
-        primary = palette != Palette.SYSTEM
-                ? (dark ? mix(palette.color, Color.WHITE, 0.66f) : palette.color)
+        primary = palette == Palette.CUSTOM ? seed
+                : palette != Palette.SYSTEM
+                ? (dark ? mix(seed, Color.WHITE, 0.66f) : seed)
                 : dynamic(context, dark ? android.R.color.system_accent1_200
                 : android.R.color.system_accent1_600, dark ? 0xffd3bcff : 0xff634496);
-        onPrimary = dark ? 0xff23163c : Color.WHITE;
+        onPrimary = palette == Palette.CUSTOM ? (Color.luminance(primary) > 0.18f ? Color.BLACK : Color.WHITE)
+                : dark ? 0xff23163c : Color.WHITE;
         accent = palette != Palette.SYSTEM
                 ? mix(surface, primary, dark ? 0.27f : 0.18f)
                 : dynamic(context, dark ? android.R.color.system_accent2_700
@@ -106,9 +119,11 @@ final class FrostColors {
         int shade = withAlpha(mix(color, panelEnd, 0.14f), alpha - 10);
         GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {highlight, color, shade});
+        if (!glass) face.setColor(withAlpha(color, 255));
+        if (!fillKeys && color == key) face.setColor(Color.TRANSPARENT);
         face.setCornerRadius(dp(context, radius));
         int border = dark ? withAlpha(Color.WHITE, 32) : withAlpha(text, 104);
-        face.setStroke(Math.max(1, dp(context, dark ? 0.5f : 1f)), border);
+        if (borders) face.setStroke(Math.max(1, dp(context, dark ? 0.5f : 1f)), border);
         if (!animations(context)) return face;
         return new RippleDrawable(ColorStateList.valueOf(withAlpha(ink, 64)),
                 face, shape(context, Color.WHITE, radius));
