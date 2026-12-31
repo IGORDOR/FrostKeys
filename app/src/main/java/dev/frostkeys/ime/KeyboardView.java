@@ -60,8 +60,6 @@ final class KeyboardView extends LinearLayout {
     private String shownPrefix;
     private List<String> shownSuggestions;
     private boolean keyVibration;
-    private ValueAnimator shiftMotion;
-    private float letterPosition;
 
     KeyboardView(FrostInputService ime) {
         super(ime);
@@ -87,7 +85,6 @@ final class KeyboardView extends LinearLayout {
     @Override protected void onDetachedFromWindow() {
         dismissAlternate();
         currentPanel = null;
-        stopShiftMotion();
         clearFadingRows();
         clearOutgoingToolbar();
         if (toolbar != null) toolbar.animate().cancel();
@@ -212,7 +209,6 @@ final class KeyboardView extends LinearLayout {
             boolean caps, boolean symbols, boolean numeric, boolean phone, int page, Icon enter,
             String enterLabel, Motion motion) {
         clearFadingRows();
-        stopShiftMotion();
         if (!FrostColors.animations(getContext()) || !isShown()) motion = Motion.NONE;
         boolean clipboardOpen = ime.isClipboardOpen();
         boolean showSuggestions = !clipboardOpen && ime.hasSuggestionStrip();
@@ -297,7 +293,7 @@ final class KeyboardView extends LinearLayout {
             }
         }
 
-        List<KeyLabel> letterKeys = !symbols && !numeric ? new ArrayList<>() : null;
+        List<KeyLabel> rising = motion == Motion.SHIFT ? new ArrayList<>() : null;
         for (int i = 0; i < rows.length; i++) {
             LinearLayout letters = row(keyHeight);
             typingRows.add(letters);
@@ -331,7 +327,7 @@ final class KeyboardView extends LinearLayout {
             for (int j = 0; j < values.length(); j++) {
                 String value = ime.keyLabel(String.valueOf(values.charAt(j)), uppercase);
                 KeyLabel key = label(letters, value, value, 1, false, 21, () -> ime.type(value));
-                if (letterKeys != null) letterKeys.add(key);
+                if (rising != null) rising.add(key);
                 if (values.charAt(j) == 'е') {
                     String alternate = ime.keyLabel("ё", uppercase);
                     AlternateGesture gesture = new AlternateGesture(alternate);
@@ -346,7 +342,7 @@ final class KeyboardView extends LinearLayout {
             }
         }
 
-        if (letterKeys != null) positionLetters(letterKeys, uppercase, motion == Motion.SHIFT);
+        if (rising != null) liftLetters(rising);
         LinearLayout bottom = row(keyHeight);
         if (numeric) {
             label(bottom, phone ? "*" : "−", phone ? getResources().getString(R.string.asterisk) : getResources().getString(R.string.minus), 0.75f,
@@ -729,41 +725,29 @@ final class KeyboardView extends LinearLayout {
             }
             // Move just the glyph, leaving the surface, ripple and touch target fixed.
             int save = canvas.save();
-            float room = Math.max(0f, (getHeight() - getLineHeight()) / 2f);
-            canvas.translate(0, Math.max(-room, Math.min(room, offset)));
+            canvas.translate(0, offset);
             super.onDraw(canvas);
             canvas.restoreToCount(save);
         }
     }
 
-    private void stopShiftMotion() {
-        if (shiftMotion == null) return;
-        shiftMotion.cancel();
-        shiftMotion = null;
-    }
-
-    private void positionLetters(List<KeyLabel> keys, boolean uppercase, boolean animate) {
-        float target = uppercase ? -dp(2) : dp(2);
-        // Keep the current position when Shift reverses mid-animation.
-        if (!animate || letterPosition == target) {
-            setLetterPosition(keys, target);
-            return;
-        }
-        setLetterPosition(keys, letterPosition);
-        shiftMotion = ValueAnimator.ofFloat(letterPosition, target);
-        shiftMotion.setDuration(180);
-        shiftMotion.setInterpolator(new PathInterpolator(0.25f, 0f, 0.2f, 1f));
-        shiftMotion.addUpdateListener(animation ->
-                setLetterPosition(keys, (float) animation.getAnimatedValue()));
-        shiftMotion.start();
-    }
-
-    private void setLetterPosition(List<KeyLabel> keys, float position) {
-        letterPosition = position;
-        for (KeyLabel key : keys) {
-            key.offset = position;
-            key.invalidate();
-        }
+    private void liftLetters(List<KeyLabel> keys) {
+        float distance = Math.min(dp(8), (dp(keyHeight) - 2 * verticalMargin) * 0.2f);
+        int ink = colors.text;
+        ValueAnimator lift = ValueAnimator.ofFloat(0f, 1f);
+        lift.setDuration(190);
+        lift.setInterpolator(new PathInterpolator(0.22f, 0.55f, 0.28f, 1f));
+        lift.addUpdateListener(animation -> {
+            float progress = animation.getAnimatedFraction();
+            float offset = distance * (1f - progress);
+            int color = FrostColors.withAlpha(ink, Math.round(48 + (Color.alpha(ink) - 48) * progress));
+            for (KeyLabel key : keys) {
+                key.offset = offset;
+                key.setTextColor(color);
+                key.invalidate();
+            }
+        });
+        lift.start();
     }
 
     private KeyLabel label(LinearLayout row, String text, String description, float weight,
