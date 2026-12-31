@@ -113,6 +113,9 @@ final class FrostColors {
     }
 
     Drawable glassKey(Context context, int color, int ink, float radius) {
+        // Borderless keys share one flat surface, including action keys.
+        if (!borders) return ripple(context, fillKeys ? (glass ? key : withAlpha(key, 255))
+                : Color.TRANSPARENT, ink, radius, 64);
         int alpha = Color.alpha(color);
         int highlight = withAlpha(mix(color, Color.WHITE, dark ? 0.07f : 0.14f),
                 Math.min(255, alpha + 16));
@@ -120,10 +123,10 @@ final class FrostColors {
         GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {highlight, color, shade});
         if (!glass) face.setColor(withAlpha(color, 255));
-        if (!fillKeys && color == key) face.setColor(Color.TRANSPARENT);
+        if (!fillKeys) face.setColor(Color.TRANSPARENT);
         face.setCornerRadius(dp(context, radius));
         int border = dark ? withAlpha(Color.WHITE, 32) : withAlpha(text, 104);
-        if (borders) face.setStroke(Math.max(1, dp(context, dark ? 0.5f : 1f)), border);
+        face.setStroke(Math.max(1, dp(context, dark ? 0.5f : 1f)), border);
         if (!animations(context)) return face;
         return new RippleDrawable(ColorStateList.valueOf(withAlpha(ink, 64)),
                 face, shape(context, Color.WHITE, radius));

@@ -778,6 +778,7 @@ final class KeyboardView extends LinearLayout {
             key.setAutoSizeTextTypeUniformWithConfiguration(8, sp, 1,
                     android.util.TypedValue.COMPLEX_UNIT_SP);
         }
+        if (row.getParent() == this && (!colors.borders || !colors.fillKeys)) tonal = false;
         key.setTextColor(tonal ? colors.onAccent : colors.text);
         key.setTypeface(Typeface.create(size < 18 ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         key.setGravity(Gravity.CENTER);
@@ -799,7 +800,12 @@ final class KeyboardView extends LinearLayout {
             fill = Color.TRANSPARENT;
             ink = colors.muted;
         }
+        boolean plain = weight > 0 && row.getParent() == this && (!colors.borders || !colors.fillKeys);
+        if (plain) ink = colors.text;
         IconView key = new IconView(icon, ink);
+        if (plain && primary && (icon == Icon.SHIFT || icon == Icon.CAPS)) {
+            key.paint.setStyle(Paint.Style.FILL_AND_STROKE);
+        }
         addKey(row, key, description, weight, fill, ink, primary ? 21 : 18, action);
         return key;
     }
