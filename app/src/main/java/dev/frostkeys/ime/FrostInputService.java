@@ -98,7 +98,7 @@ public final class FrostInputService extends InputMethodService {
     private long lastShift;
 
     @Override public void onCreate() {
-        setTheme(R.style.Theme_FrostKeys_Ime);
+        setTheme(R.style.Theme_MaterialKeyboard_Ime);
         super.onCreate();
         settings = getSharedPreferences("settings", MODE_PRIVATE);
         clearedThrough = settings.getLong(CLEARED_THROUGH, -1);
@@ -124,7 +124,7 @@ public final class FrostInputService extends InputMethodService {
                 dictionary = loaded;
                 updatePersonalWords();
             });
-        }, "FrostKeysDictionary").start();
+        }, "MaterialKeyboardDictionary").start();
         if (Build.VERSION.SDK_INT >= 31) {
             windowManager = getSystemService(WindowManager.class);
             crossWindowBlur = windowManager.isCrossWindowBlurEnabled();

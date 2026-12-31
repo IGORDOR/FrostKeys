@@ -35,7 +35,7 @@
     <string name="a_keyboard_with_a_frosted_glass_back">A keyboard with a frosted glass background</string>
     <string name="setup">Setup</string>
     <string name="enable_in_android">Enable in Android</string>
-    <string name="select_frost_keys">Select Frost Keys</string>
+    <string name="select_frost_keys">Select Material Keyboard</string>
     <string name="key_size">Key size</string>
     <string name="key_width">Key width</string>
     <string name="row_height">Row height</string>
@@ -61,7 +61,7 @@
     <string name="emoji">Emoji</string>
     <string name="enable_voice">Speech recognition failed. Check your speech service and language settings.</string>
     <string name="voice_retry">Tap the microphone again to dictate.</string>
-    <string name="voice_permission">Allow microphone access in Frost Keys app permissions.</string>
+    <string name="voice_permission">Allow microphone access in Material Keyboard app permissions.</string>
     <string name="voice_starting">Starting microphone…</string>
     <string name="voice_listening">Listening…</string>
     <string name="voice_processing">Recognizing speech…</string>
@@ -93,9 +93,9 @@
         <item>Version and project details</item>
     </string-array>
     <string name="step_counter">Step %1$d of 2</string>
-    <string name="enable_title">Enable Frost Keys</string>
-    <string name="enable_help">Turn on Frost Keys in Android keyboard settings, confirm the system prompt, then return to this app.</string>
-    <string name="select_help">Choose Frost Keys in the keyboard picker. Settings will open automatically.</string>
+    <string name="enable_title">Enable Material Keyboard</string>
+    <string name="enable_help">Turn on Material Keyboard in Android keyboard settings, confirm the system prompt, then return to this app.</string>
+    <string name="select_help">Choose Material Keyboard in the keyboard picker. Settings will open automatically.</string>
     <string name="preview_keyboard">Try the keyboard</string>
     <string name="preview_hint">Type something</string>
     <string name="close_preview">Close</string>

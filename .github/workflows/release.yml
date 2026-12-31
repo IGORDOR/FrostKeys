@@ -1,4 +1,4 @@
-name: Frost Keys APK
+name: Material Keyboard APK
 on:
   push:
     tags: ['v[0-9]*']
@@ -46,7 +46,7 @@ jobs:
         if: inputs.apk_blob == ''
         env:
           FROSTKEYS_SIGNING: ${{ secrets.FROSTKEYS_SIGNING }}
-        run: bash scripts/sign-apk.sh FrostKeys.apk
+        run: bash scripts/sign-apk.sh MaterialKeyboard.apk
       - name: Fetch externally signed APK
         if: inputs.apk_blob != ''
         env:
@@ -54,10 +54,10 @@ jobs:
           BLOB: ${{ inputs.apk_blob }}
         run: |
           [[ "$BLOB" =~ ^[0-9a-f]{40}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$BLOB" --jq .content | base64 -d > FrostKeys.apk
-          [[ "$(git hash-object FrostKeys.apk)" == "$BLOB" ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$BLOB" --jq .content | base64 -d > MaterialKeyboard.apk
+          [[ "$(git hash-object MaterialKeyboard.apk)" == "$BLOB" ]]
       - name: Verify signing certificate and version
-        run: bash scripts/verify-apk.sh FrostKeys.apk "$TAG"
+        run: bash scripts/verify-apk.sh MaterialKeyboard.apk "$TAG"
       - name: Stage updated APK
         if: inputs.stage_update
         env:
@@ -65,8 +65,8 @@ jobs:
         run: |
           [[ "$GITHUB_REF" == refs/heads/main ]]
           gh release view "$TAG" >/dev/null
-          mv FrostKeys.apk "FrostKeys-$GITHUB_SHA.apk"
-          gh release upload "$TAG" "FrostKeys-$GITHUB_SHA.apk"
+          mv MaterialKeyboard.apk "MaterialKeyboard-$GITHUB_SHA.apk"
+          gh release upload "$TAG" "MaterialKeyboard-$GITHUB_SHA.apk"
       - name: Publish release
         if: ${{ !inputs.stage_update }}
         env:
@@ -77,12 +77,12 @@ jobs:
           fi
           prerelease=false
           if [[ "$TAG" == *-* ]]; then prerelease=true; fi
-          notes="Android 8.0+. Uses the same signing key as Frost Keys 1.9 RC 3."
+          notes="Android 8.0+. Compatible with the previous signing key."
           if gh release view "$TAG" >/dev/null 2>&1; then
             [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]
-            gh release upload "$TAG" FrostKeys.apk
+            gh release upload "$TAG" MaterialKeyboard.apk
             gh release edit "$TAG" --target "$GITHUB_SHA" --notes "$notes" --prerelease="$prerelease" --draft=false
           else
-            gh release create "$TAG" FrostKeys.apk --target "$GITHUB_SHA" --title "Frost Keys $TAG" --notes "$notes" --prerelease="$prerelease"
+            gh release create "$TAG" MaterialKeyboard.apk --target "$GITHUB_SHA" --title "Material Keyboard $TAG" --notes "$notes" --prerelease="$prerelease"
           fi
-          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx FrostKeys.apk
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx MaterialKeyboard.apk

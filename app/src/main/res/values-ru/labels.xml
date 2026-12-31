@@ -35,7 +35,7 @@
     <string name="a_keyboard_with_a_frosted_glass_back">Системная клавиатура с матовым стеклом</string>
     <string name="setup">Подключение</string>
     <string name="enable_in_android">Включить в Android</string>
-    <string name="select_frost_keys">Выбрать Frost Keys</string>
+    <string name="select_frost_keys">Выбрать Material Keyboard</string>
     <string name="key_size">Размеры клавиш</string>
     <string name="key_width">Ширина клавиш</string>
     <string name="row_height">Высота ряда</string>
@@ -61,7 +61,7 @@
     <string name="emoji">Эмодзи</string>
     <string name="enable_voice">Проверьте службу распознавания речи и выбранный язык.</string>
     <string name="voice_retry">Нажмите микрофон ещё раз для диктовки.</string>
-    <string name="voice_permission">Разрешите доступ к микрофону в настройках приложения Frost Keys.</string>
+    <string name="voice_permission">Разрешите доступ к микрофону в настройках приложения Material Keyboard.</string>
     <string name="voice_starting">Включаю микрофон…</string>
     <string name="voice_listening">Слушаю…</string>
     <string name="voice_processing">Распознаю речь…</string>
@@ -93,9 +93,9 @@
         <item>Версия и сведения о проекте</item>
     </string-array>
     <string name="step_counter">Шаг %1$d из 2</string>
-    <string name="enable_title">Включите Frost Keys</string>
-    <string name="enable_help">В настройках клавиатур Android включите Frost Keys, подтвердите выбор и вернитесь в приложение.</string>
-    <string name="select_help">Выберите Frost Keys в списке клавиатур. После этого настройки откроются автоматически.</string>
+    <string name="enable_title">Включите Material Keyboard</string>
+    <string name="enable_help">В настройках клавиатур Android включите Material Keyboard, подтвердите выбор и вернитесь в приложение.</string>
+    <string name="select_help">Выберите Material Keyboard в списке клавиатур. После этого настройки откроются автоматически.</string>
     <string name="preview_keyboard">Проверить клавиатуру</string>
     <string name="preview_hint">Напечатайте что-нибудь</string>
     <string name="close_preview">Закрыть</string>

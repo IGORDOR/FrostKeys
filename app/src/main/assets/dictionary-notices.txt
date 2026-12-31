@@ -1,4 +1,4 @@
-Frost Keys offline word suggestions
+Material Keyboard offline word suggestions
 
 English and Russian lists adapted from wordfreq 3.1.1 by Robyn Speer.
 Source: https://pypi.org/project/wordfreq/3.1.1/

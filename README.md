@@ -1,12 +1,12 @@
-# Frost Keys
+# Material Keyboard
 
-Frost Keys is a Russian and English keyboard for Android 8.0 and later. It offers offline word suggestions, adjustable keys, and a frosted glass background. The interface follows Material Design 3 and uses your system colors on Android 12 and later. Background blur requires Android 12 or later and a device that supports and allows cross-window blur.
+Material Keyboard is a Russian and English keyboard for Android 8.0 and later. It offers offline word suggestions, adjustable keys, and a frosted glass background. The interface follows Material Design 3 and uses your system colors on Android 12 and later. Background blur requires Android 12 or later and a device that supports and allows cross-window blur.
 
 ## Get started
 
-1. Download `FrostKeys.apk` from [Releases](https://github.com/IGORDOR/FrostKeys/releases), install it, and open Frost Keys.
-2. On the first launch, tap **Enable in Android** and turn on Frost Keys in the system keyboard list.
-3. Return to the app, tap **Select Frost Keys**, and choose Frost Keys. The main menu opens automatically.
+1. Download `MaterialKeyboard.apk` from [Releases](https://github.com/IGORDOR/FrostKeys/releases), install it, and open Material Keyboard.
+2. On the first launch, tap **Enable in Android** and turn on Material Keyboard in the system keyboard list.
+3. Return to the app, tap **Select Material Keyboard**, and choose Material Keyboard. The main menu opens automatically.
 
 Open **Appearance → Toolbar** to hide or reorder toolbar buttons. Tap **Reset toolbar** to restore the original layout.
 
@@ -21,14 +21,14 @@ The interface follows your device language. Russian devices use Russian labels. 
 - Hold Backspace to keep deleting. Press Space after punctuation or a symbol to return to letters. After a digit, Space keeps the current layout.
 - Swipe left on the suggestion row to see more offline suggestions. See the [dictionary credits and licenses](app/src/main/assets/dictionary-notices.txt).
 - Open **Dictionary** to add or remove personal words. Matching entries appear first in suggestions and are stored locally.
-- Tap the microphone and grant microphone access. Tap again after granting permission. Speak in the current layout language (Russian or English), then pause or tap **Done** to insert the result. Tap **Cancel** to discard it. Frost Keys uses the Android speech recognition service, which may send audio to its provider and require internet access. No separate voice keyboard is needed.
+- Tap the microphone and grant microphone access. Tap again after granting permission. Speak in the current layout language (Russian or English), then pause or tap **Done** to insert the result. Tap **Cancel** to discard it. Material Keyboard uses the Android speech recognition service, which may send audio to its provider and require internet access. No separate voice keyboard is needed.
 - Tap the smiley to browse emoji. Tap it again or use the letters key to return. Voice typing and emoji are hidden in password fields.
 - Tap the copied text in the suggestion strip to paste it once. Typing temporarily hides this shortcut. Delete the word to bring it back. Pasting leaves the clipboard and its history intact.
 - Tap the clipboard icon to paste from Android or select a recent clip. The keyboard keeps recent clips in memory.
 
 ## Customize the keyboard
 
-On Android 13 and later, enable themed icons in a compatible launcher to match the Frost Keys icon to your Material You palette.
+On Android 13 and later, enable themed icons in a compatible launcher to match the Material Keyboard icon to your Material You palette.
 
 The keyboard uses a soft wash of blurred color. When Android disables background blur, the panel becomes opaque. Each settings section opens on its own screen. Android 15 supports a preview of the previous screen during the back gesture. Under **Appearance**, enable **Number row** for a fixed 1–0 row across letters and both symbol pages, or choose Material You or one of five accent colors. In **Key size**, change key width, row height, row spacing, text size, and corner radius. Tap **Reset sizes** to restore the defaults. Choose key sounds and vibration independently under **Sound and vibration**. Key sounds are off by default. Open **Accessibility** to disable keyboard animations. **About** shows the installed version and a link to this project.
 

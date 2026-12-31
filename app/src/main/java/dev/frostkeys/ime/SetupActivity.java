@@ -171,7 +171,7 @@ public class SetupActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_frost);
         hero.addView(logo, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        TextView title = text(getString(R.string.app_name), 36, colors.text, true);
+        TextView title = text(getString(R.string.app_name), 30, colors.text, true);
         if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         add(hero, title, 8);
         add(hero, text(getResources().getString(R.string.a_keyboard_with_a_frosted_glass_back), 15, colors.muted, false), 3);
@@ -373,7 +373,7 @@ public class SetupActivity extends Activity {
         LinearLayout about = settingsGroup(page);
         try {
             String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            add(about, text("Frost Keys " + version, 17, colors.text, true), 0);
+            add(about, text(getString(R.string.app_name) + " " + version, 17, colors.text, true), 0);
         } catch (android.content.pm.PackageManager.NameNotFoundException impossible) {
             throw new IllegalStateException(impossible);
         }

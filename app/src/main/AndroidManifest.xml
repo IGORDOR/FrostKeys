@@ -10,7 +10,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.FrostKeys">
+        android:theme="@style/Theme.MaterialKeyboard">
         <activity
             android:name=".SetupActivity"
             android:exported="true"

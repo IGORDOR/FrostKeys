@@ -1,10 +1,10 @@
-# Frost Keys
+# Material Keyboard
 
 After each completed app change, publish an APK to IGORDOR/FrostKeys on GitHub Releases without asking again unless the user specifies otherwise.
 
 - Test the changes, increment versionCode, and match versionName to the new tag without the leading v.
 - Push to main and run release.yml with the new tag. Mark debug builds as prereleases.
-- Wait for GitHub Actions to finish, check that FrostKeys.apk is attached, and compare its signing certificate with the previous release.
+- Wait for GitHub Actions to finish, check that MaterialKeyboard.apk is attached, and compare its signing certificate with the previous release.
 - Write release notes and upgrade instructions in English. Send the user links to the release and APK. If anything fails, report what remains unpublished.
 
 From v1.9-rc.3 onward, use only the signing key pinned in scripts/verify-apk.sh. Never change the key or fingerprint to resolve access errors. Keep secrets private.
